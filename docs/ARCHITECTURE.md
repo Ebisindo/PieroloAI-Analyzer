@@ -32,6 +32,9 @@ Displays source screenshots, extracted evidence, range levels, uncertainty and d
 ## Initial service boundaries
 
 - GET /health: operational health check.
+- GET /health: implemented service health check.
+- POST /v1/calculations/dealing-range: implemented deterministic Premium / Equilibrium / Discount calculation.
+- POST /v1/calculations/risk-reward: implemented directional stop-loss / take-profit geometry validation.
 - POST /v1/analyses: create analysis session (planned).
 - POST /v1/analyses/{id}/charts: upload chart screenshots (planned).
 - POST /v1/analyses/{id}/run: execute analysis pipeline (planned).
