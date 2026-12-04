@@ -6,7 +6,7 @@
 - [x] Establish development branch.
 - [x] Add initial Next.js interface scaffold.
 - [x] Add FastAPI health service.
-- [ ] Add CI, linting and test baselines.
+- [x] Add CI, linting and test baselines.
 
 ## Phase 1 — Domain model and deterministic calculations
 
