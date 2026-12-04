@@ -14,7 +14,7 @@ from app.domain.dealing_range import PriceZone, calculate_dealing_range
         ("49.9", PriceZone.EQUILIBRIUM),
     ],
 )
-def test_classifies_price_position(price, expected_zone, expected_position) -> None:
+def test_classifies_price_position(price, expected_zone) -> None:
     result = calculate_dealing_range(
         range_high=Decimal("100"),
         range_low=Decimal("0.01"),
