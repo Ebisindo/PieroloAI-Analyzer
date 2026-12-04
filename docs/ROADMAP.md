@@ -11,10 +11,10 @@
 ## Phase 1 — Domain model and deterministic calculations
 
 - [ ] Define typed contracts for screenshots, observations, ranges, POIs and decisions.
-- [ ] Implement validated dealing-range calculations.
-- [ ] Implement Premium / Equilibrium / Discount classification and tolerance.
-- [ ] Implement stop, target and risk/reward calculations.
-- [ ] Add comprehensive unit and property-based tests.
+- [x] Implement validated dealing-range calculations.
+- [x] Implement Premium / Equilibrium / Discount classification and tolerance.
+- [x] Implement stop, target and risk/reward calculations.
+- [x] Add initial unit and API tests; expand with property-based coverage.
 
 ## Phase 2 — Chart ingestion
 
