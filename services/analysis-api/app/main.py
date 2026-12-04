@@ -4,7 +4,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.domain.dealing_range import calculate_dealing_range
+from app.domain.risk import calculate_risk_reward
 from app.schemas.dealing_range import DealingRangeRequest, DealingRangeResponse
+from app.schemas.risk import RiskRewardRequest, RiskRewardResponse
 
 app = FastAPI(
     title="PieroloAI Analysis API",
@@ -49,6 +51,25 @@ async def calculate_range(payload: DealingRangeRequest) -> DealingRangeResponse:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return DealingRangeResponse(**asdict(result))
+
+
+@app.post(
+    "/v1/calculations/risk-reward",
+    response_model=RiskRewardResponse,
+    tags=["calculations"],
+    summary="Validate directional stop-loss and take-profit geometry",
+)
+async def calculate_risk(payload: RiskRewardRequest) -> RiskRewardResponse:
+    try:
+        result = calculate_risk_reward(
+            direction=payload.direction,
+            entry=payload.entry,
+            stop_loss=payload.stop_loss,
+            take_profit=payload.take_profit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return RiskRewardResponse(**asdict(result))
 
 
 @app.get("/", include_in_schema=False)
