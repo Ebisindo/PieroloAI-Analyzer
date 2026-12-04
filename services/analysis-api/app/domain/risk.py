@@ -22,7 +22,7 @@ class RiskRewardResult:
 def calculate_risk_reward(
     *, direction: TradeDirection, entry: Decimal, stop_loss: Decimal, take_profit: Decimal
 ) -> RiskRewardResult:
-    entry, stop_loss, take_profit = map(Decimal, (entry, stop_loss, take_profit))
+    entry, stop_loss, take_profit = map(lambda value: Decimal(str(value)), (entry, stop_loss, take_profit))
     if not all(value.is_finite() for value in (entry, stop_loss, take_profit)):
         raise ValueError("Entry, stop-loss and take-profit must be finite numbers.")
     if entry <= 0 or stop_loss <= 0 or take_profit <= 0:
