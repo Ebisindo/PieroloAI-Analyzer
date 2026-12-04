@@ -1,0 +1,16 @@
+{
+  "name": "pieroloai-analyzer",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --filter @pierolo/web dev",
+    "dev:web": "pnpm --filter @pierolo/web dev",
+    "build": "pnpm --filter @pierolo/web build",
+    "lint": "pnpm --filter @pierolo/web lint",
+    "typecheck": "pnpm --filter @pierolo/web typecheck",
+    "test": "pnpm --filter @pierolo/web test",
+    "test:e2e": "pnpm --filter @pierolo/web test:e2e",
+    "api:dev": "cd services/analysis-api && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
+  }
+}
