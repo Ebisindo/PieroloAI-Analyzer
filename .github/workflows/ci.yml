@@ -16,7 +16,8 @@ concurrency:
 jobs:
   web:
     name: Web — install, lint, typecheck, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -32,7 +33,8 @@ jobs:
 
   analysis-api:
     name: Analysis API — test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: services/analysis-api
