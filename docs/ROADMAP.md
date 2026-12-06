@@ -1,52 +1,81 @@
-# Delivery Roadmap
+# PieroloAI Analyzer — Engineering Roadmap
 
-## Phase 0 — Repository foundation
+## Programme objective
 
-- [x] Initialize repository documentation and workspace structure.
-- [x] Establish development branch.
-- [x] Add initial Next.js interface scaffold.
-- [x] Add FastAPI health service.
-- [x] Add CI, linting and test baselines.
+Deliver the target multi-tenant SaaS in reviewable increments while preserving the current Next.js / TypeScript and FastAPI foundation. The roadmap is a plan; a phase is complete only when code, tests, documentation and evidence support that status.
 
-## Phase 1 — Domain model and deterministic calculations
+## Phase 0 — Repository and architecture assessment
+- Inventory implemented, partial, planned and unverified capabilities.
+- Inspect active PRs, branch state, dependencies, migrations, CI and security.
+- Identify product, architecture, regulatory and operational risks.
+- Publish domain map, threat model, delivery backlog and acceptance criteria.
+**Exit:** reviewed architecture/capability report, CI baseline and prioritized backlog.
 
-- [ ] Define typed contracts for screenshots, observations, ranges, POIs and decisions.
-- [x] Implement validated dealing-range calculations.
-- [x] Implement Premium / Equilibrium / Discount classification and tolerance.
-- [x] Implement stop, target and risk/reward calculations.
-- [x] Add initial unit and API tests; expand with property-based coverage.
+## Phase 1 — SaaS identity and entitlement core
+- Authentication, sessions, authorization and tenant isolation.
+- User profiles, roles, tenant memberships and admin foundation.
+- Database-backed FREE, PREMIUM and GOLD plan definitions.
+- Subscription state machine, entitlement evaluator and usage ledger.
+- Server-side enforcement, safe downgrade/expiry handling and plan administration.
+**Exit:** automated tests prove tenant boundaries and that protected APIs cannot be bypassed by changing frontend state.
 
-## Phase 2 — Chart ingestion
+## Phase 2 — Billing, broker directory and IB operations
+- Provider-independent billing interface and verified webhook processing.
+- Subscription checkout/lifecycle, invoice and reconciliation records.
+- Broker catalogue, disclosures, jurisdiction metadata and admin management.
+- Approved IB referral URLs and transparent click/confirmed-attribution lifecycle.
+**Exit:** sandbox billing and referral flows are auditable; no fabricated partnership or payment state.
 
-- [ ] Enable D1, H4 and M15 upload controls.
-- [ ] Validate image signatures, MIME types, size and dimensions.
-- [ ] Verify instrument and timeframe consistency.
-- [ ] Add private artifact storage and retention policy.
+## Phase 3 — MT4/MT5 connections and instrument discovery
+- Standard broker adapter contract and explicit adapter capability declarations.
+- Separate MT4/MQL4 and MT5/MQL5 integration designs.
+- Default ANALYSIS_ONLY connection and account verification.
+- Secure connection lifecycle and read-only synchronization.
+- Per-account symbol discovery and specifications.
+**Exit:** simulator/approved test terminal proves identity, permissions, disconnect, stale-data handling and instrument metadata; no orders.
 
-## Phase 3 — AI observation pipeline
+## Phase 4 — Risk Manager
+- Account risk profiles and configurable limits.
+- Deterministic sizing and exposure calculations using broker metadata.
+- Risk decision API, expiring trade-bound authorization and audit.
+- Account/bot/platform kill switches and protective action semantics.
+**Exit:** risk test matrix passes, including fail-closed behavior for missing specs, stale data, breached limits and revoked authorization.
 
-- [ ] Define strict structured output schema.
-- [ ] Integrate multimodal model through server-side adapter.
-- [ ] Attach provenance and confidence to every observation.
-- [ ] Add low-confidence and unreadable-chart handling.
-- [ ] Add user correction / confirmation workflow.
+## Phase 5 — Evidence-led analysis
+- Safe chart ingestion and private storage.
+- AI observation adapter with provenance and uncertainty.
+- Multi-timeframe structure, liquidity, POI and Premium/Discount evaluation.
+- Deterministic trade-plan geometry and WAIT/NO TRADE precedence.
+**Exit:** tests prove no unsupported level/signal is produced and every observation has evidence lineage.
 
-## Phase 4 — Institutional analysis engine
+## Phase 6 — Bot marketplace and demo orchestration
+- Bot registry, versioning, catalogue and tier-based entitlement.
+- Draft/test/review/approval/publish/deploy lifecycle.
+- Strategy sandbox and demo account execution.
+- Monitoring, health, pause and audit.
+**Exit:** only approved bot versions run; every proposal is risk-gated; demo execution reconciles with terminal state.
 
-- [ ] Daily bias and Draw on Liquidity assessment.
-- [ ] H4 dealing range, POI and retracement model.
-- [ ] M15 Lower High / Higher Low and MSS/CHoCH confirmation.
-- [ ] Multi-timeframe confluence and conflict handling.
-- [ ] Exactly-one-decision output policy.
+## Phase 7 — Controlled execution readiness
+- Idempotent order gateway and broker state reconciliation.
+- Pending orders, partial fills, rejects, timeouts and disconnect semantics.
+- Explicit live consent, account authorization, risk policy and operator controls.
+- Independent code/security review and legal/compliance review before limited pilot.
+**Exit:** demo tests and independent release checklist pass. Live mode remains disabled until separately approved.
 
-## Phase 5 — Reports and product readiness
+## Phase 8 — Production readiness
+- Load/security testing, threat remediation and dependency scanning.
+- Observability, alerting, backups, restore drill and incident response.
+- Data retention/export/deletion, support and operations runbooks.
+- Jurisdiction-specific legal review and commercial disclosures.
+- Release candidate CI and rollback plan.
+**Exit:** signed operational, security, compliance and product acceptance.
 
-- [ ] Trade plan and risk visualization.
-- [ ] Analysis history and exportable reports.
-- [ ] Authentication, authorization and audit trail.
-- [ ] Accessibility, responsive UX and security review.
-- [ ] Staging deployment, independent review and release checklist.
+## Global acceptance rules
 
-## Release gates
-
-No trade can be labeled confirmed unless required structural, location and execution evidence is present. No numerical level can be shown as factual unless derived from validated input. A release requires passing unit, API, UI, security and end-to-end checks appropriate to its scope.
+- Preserve the current foundation and tests.
+- Do not claim completion based on UI-only work.
+- Never commit credentials or real customer account secrets.
+- Do not enable live execution by default.
+- No trade is described as risk-free or guaranteed.
+- Each change is incremental, testable and independently reviewable.
+- CI results must be tied to the exact head SHA; unknown runner failures are not code passes.
