@@ -19,12 +19,24 @@ Deliver the target multi-tenant SaaS in reviewable increments while preserving t
 - Server-side enforcement, safe downgrade/expiry handling and plan administration.
 **Exit:** automated tests prove tenant boundaries and that protected APIs cannot be bypassed by changing frontend state.
 
-## Phase 2 — Billing, broker directory and IB operations
+## Phase 2 — Billing and broker/IB foundations
+- Provider-independent billing interface and verified webhook processing.
+- Subscription checkout/lifecycle, invoice and reconciliation records.
+- Define broker directory schema, partnership evidence model and public read-only projection.
+- Keep partner configuration unavailable to tenant admins; detailed write access is delivered in Phase 2A.
 - Provider-independent billing interface and verified webhook processing.
 - Subscription checkout/lifecycle, invoice and reconciliation records.
 - Broker catalogue, disclosures, jurisdiction metadata and admin management.
 - Approved IB referral URLs and transparent click/confirmed-attribution lifecycle.
 **Exit:** sandbox billing and referral flows are auditable; no fabricated partnership or payment state.
+
+### Phase 2A — Super Admin broker and IB control plane
+- Define platform-level Super Admin role/capability and secure bootstrap.
+- Build protected Super Admin dashboard for broker registry, IB partnerships, referral-link vault, publication, jurisdiction rules, verification evidence, attribution reconciliation and integration health.
+- Enforce deny-by-default server authorization and separate platform roles from tenant roles.
+- Add MFA/privileged-session requirements, sensitive-action re-authentication, audit events and optional dual approval.
+- Publish only approved, active, jurisdiction-eligible broker records to client-facing directory.
+**Exit:** tenant admins/clients cannot mutate platform broker/IB data through UI or direct API; all privileged changes are audited; secrets are never exposed.
 
 ## Phase 3 — MT4/MT5 connections and instrument discovery
 - Standard broker adapter contract and explicit adapter capability declarations.
