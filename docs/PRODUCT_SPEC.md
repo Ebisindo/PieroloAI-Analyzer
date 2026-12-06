@@ -135,7 +135,73 @@ The broker onboarding journey:
 
 A referral click is not proof of successful registration or IB attribution. Record attribution only via approved partner reports, APIs or webhooks and label unverified statuses accurately.
 
-Admin capabilities: broker CRUD, partner link management, partnership enable/suspend, referral click and confirmed conversion records, evidence/documents, broken-link monitoring and jurisdiction restrictions. Never invent broker partnerships, licensing, regulation, API access, referral conversion or trading terms.
+Broker and IB configuration ownership is platform-level and must be performed primarily through the dedicated Super Admin Dashboard by a server-verified `isSuperAdmin` principal. This includes broker CRUD, canonical partner/referral URL management, partnership lifecycle, evidence and verification, publication, jurisdiction restrictions, attribution reconciliation and integration health. Tenant admins and clients have no mutation permission over platform broker/IB configuration. See [Broker and IB Super Admin Control Plane](BROKER_IB_SUPERADMIN.md) for the permission model, dashboard requirements, audit events and acceptance criteria. Never invent broker partnerships, licensing, regulation, API access, referral conversion or trading terms.
+
+## 6A. Broker and IB configuration ownership — isSuperAdmin control plane
+
+**Policy:** broker records, IB partnership configuration and the authoritative broker referral destinations are platform-level commercial integrations. Their creation, modification, approval, activation, suspension and deletion must be managed primarily through a dedicated **Super Admin Dashboard** and restricted to principals with the server-verified `isSuperAdmin` capability.
+
+This is a platform-wide privilege, not a tenant administrator permission. A tenant owner, ordinary administrator, support agent, broker-connected client or paid subscriber must not be able to create or modify platform broker/IB partnerships, change canonical referral URLs, alter broker regulatory disclosures, enable a broker for public discovery, or view partnership secrets.
+
+### Super Admin access model
+
+- Implement `isSuperAdmin` as a server-side authorization capability backed by a protected role/permission record. Do not trust a client-supplied boolean, request header, local storage value, editable profile field or hidden frontend route.
+- Prefer a dedicated platform role such as `PLATFORM_SUPER_ADMIN` with explicit permissions. If a materialized `isSuperAdmin` flag is used for efficient checks, it must be assigned and changed only through a separately protected server-side process and reconciled with the authoritative role record.
+- Separate platform roles from tenant roles. Tenant roles (OWNER, ADMIN, MEMBER, SUPPORT where applicable) never imply platform Super Admin.
+- Require strong authentication and MFA for Super Admin sessions. Apply short privileged-session lifetimes, re-authentication for sensitive actions and session/device revocation.
+- Use deny-by-default authorization on every broker/IB management API and server action. UI route guards are supplementary only.
+- Provide a documented, audited bootstrap process for the initial Super Admin. Do not ship a hardcoded default account, password or public registration path that grants this role.
+- Support at least two-person review for high-impact changes where operationally feasible, especially activation of a new broker partnership, canonical referral URL changes, and changes to regulatory/jurisdiction disclosures.
+- A Super Admin must not be able to silently erase audit evidence or bypass the independent trading Risk Manager.
+
+### Super Admin Dashboard — Broker & IB Management
+
+Create a protected platform administration area, for example `/super-admin/brokers`, with a broker/partnership workspace containing:
+
+1. **Broker registry:** create, edit, archive and inspect broker profiles; legal/display name, official domain, supported terminals, supported asset classes, verified jurisdictions, regulatory disclosures and verification evidence.
+2. **IB partnership registry:** partner relationship, agreement reference, status, effective dates, supported regions, attribution method, commission/disclosure metadata where legally appropriate, partner contact and review dates.
+3. **Referral link vault:** canonical referral URLs, per-campaign links, UTM/campaign metadata, destination allowlists, link status, last checked timestamp and safe redirect configuration. Never accept arbitrary redirect destinations from clients.
+4. **Publication controls:** DRAFT, UNDER_REVIEW, APPROVED, ACTIVE, SUSPENDED, EXPIRED and ARCHIVED states. Only approved and active records can appear in the client-facing broker directory.
+5. **Jurisdiction controls:** country/region availability, restricted locations, required disclosures and effective dates. Fail closed when eligibility is unknown.
+6. **Evidence and verification:** official broker documentation, partner agreement evidence, regulator-source references, last verified by/at, next review date and verification notes. Do not imply regulatory approval merely because a broker profile exists.
+7. **Attribution operations:** referral click records, approved partner callback/webhook integration, conversion reconciliation, duplicate detection and explicit statuses such as CLICK_RECORDED, REGISTRATION_UNCONFIRMED, ATTRIBUTION_CONFIRMED, REJECTED and DISPUTED.
+8. **Integration health:** partner API/webhook status, last successful sync, signature validation, error history and alerting. Never fabricate a working integration when only a referral URL exists.
+9. **Change review:** preview before publication, change diff, optional reviewer approval, scheduled activation/expiry and rollback to a prior approved configuration.
+10. **Audit and reporting:** who changed what, when, from where, reason, approval trail, before/after values and correlation ID. Audit records are append-oriented and unavailable for editing/deletion through the dashboard.
+
+### Permission matrix
+
+- **Platform Super Admin:** manage broker and IB records, canonical referral links, partnership lifecycle, verification, jurisdiction policy, publication and approved integrations.
+- **Platform Support:** read-only or narrowly scoped operational visibility; no partner agreement, referral destination or regulatory disclosure mutation unless separately granted an explicit audited permission.
+- **Tenant Owner/Admin:** no platform broker/IB configuration access. May manage only tenant-local preferences such as a personal watchlist or connected account labels.
+- **Client:** browse only published, active, jurisdiction-eligible broker profiles and use approved referral links. Cannot edit broker data.
+- **Unauthenticated visitor:** may see only explicitly public broker directory data; no admin or private partnership metadata.
+
+### Data separation and secrets
+
+- Keep platform broker/IB records separate from tenant-owned connected trading accounts.
+- Store partner API keys, webhook secrets and private agreement artifacts in a dedicated encrypted secret/document facility; store only secret references and metadata in ordinary application tables.
+- Never return secret values to the browser after creation. Show masked identifiers and provide rotation/revocation workflows.
+- Verify webhook signatures, timestamp/replay protection and idempotency before accepting attribution events.
+- Apply tenant scoping to client account data and platform scope to broker partnership records.
+- Public directory APIs must return a deliberate allowlisted projection, never raw admin records.
+
+### Required audit events and safeguards
+
+Record at minimum: broker created/edited/archived; IB partnership created/edited/activated/suspended; referral URL created/rotated/disabled; regulatory evidence updated; jurisdiction rules changed; publication approved/rejected; attribution manually reconciled; integration secret rotated/revoked; Super Admin role granted/revoked; privileged session started/revoked.
+
+Require a reason for sensitive changes. Alert on Super Admin role changes, referral destination changes, broker activation, regulatory/jurisdiction changes and repeated failed privileged access.
+
+### Acceptance criteria
+
+- A tenant admin cannot reach or mutate broker/IB management through UI, API, server action or direct HTTP request.
+- A user cannot self-assign `isSuperAdmin` or elevate privileges by editing client state or JWT claims not signed by the trusted server.
+- Only a server-authorized Super Admin can create or change canonical partner referral URLs and publish a broker.
+- Client-facing broker directory exposes only approved, active, eligible records and safe referral destinations.
+- Partnership credentials never appear in API responses, browser bundles, logs or audit payloads.
+- All privileged mutations produce attributable audit events.
+- Super Admin dashboard functions have authorization, validation, tests and documented operational recovery.
+- Trading Risk Manager permissions remain separate; Super Admin status does not automatically authorize a client's live trading or override account risk controls.
 
 ## 7. Broker adapter contract and instrument intelligence
 
@@ -218,7 +284,7 @@ Client app: Overview, subscription/billing, chart analyzer, market intelligence,
 
 Admin console: users/tenants, roles, plans/entitlements, billing, brokers/IB partnerships, account connection health, bot approvals/publishing, risk policies, emergency operations, audit logs, system monitoring, usage/revenue analytics and support.
 
-All admin actions require authorization and audit records.
+All admin actions require authorization and audit records. Platform-wide broker/IB configuration is restricted to the Super Admin control plane; tenant administration is not sufficient.
 
 ## 12. Billing and commercial infrastructure
 
