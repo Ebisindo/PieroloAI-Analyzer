@@ -1,64 +1,114 @@
-# Architecture
+# PieroloAI Analyzer — Target Architecture and Capability Boundaries
 
-## Repository layout
+## 1. Current foundation versus target state
 
-- apps/web: Next.js user interface and authenticated product experience.
-- services/analysis-api: Python/FastAPI analysis boundary and image processing.
-- packages/shared (future): shared contracts and generated API types.
-- docs: product, architecture, security and delivery documentation.
+This document describes the target architecture. A component marked planned is not considered implemented until source code, tests and operational evidence demonstrate it.
 
-## Logical architecture
+Current repository foundation:
+- `apps/web`: Next.js / React / TypeScript dashboard scaffold.
+- `services/analysis-api`: Python / FastAPI service.
+- Deterministic dealing-range Premium / Equilibrium / Discount calculation.
+- Deterministic directional risk/reward geometry calculation.
+- Initial CI workflow and development documentation.
 
-Browser → Next.js web application → authenticated server/API boundary → Analysis API → image validation and preprocessing → multimodal observation adapter → schema validation → deterministic market calculation engine → decision rules → persisted analysis/report.
+Not yet established by the foundation alone: production authentication, multi-tenancy, persistent SaaS data model, billing, AI vision/chart ingestion, live prices, broker catalogue, IB conversion attribution, MT4/MT5 connections, bot runtime, risk authorization control plane, order gateway or live execution.
 
-## Separation of responsibilities
+## 2. Target logical architecture
 
-### Vision / AI adapter
+Client browser
+→ Next.js authenticated application
+→ server-side identity / tenant / entitlement boundary
+→ domain APIs
+→ analysis, broker/account, instrument, risk, bot, billing and audit modules
+→ durable PostgreSQL / private object storage / optional queue and cache
+→ controlled broker adapter and execution boundary.
 
-Extract candidate observations from screenshots: symbol, timeframe, visible price, candle landmarks, possible swing points, liquidity pools, POIs and structural events. Each observation must include a source image reference, coordinates or region when possible, confidence, and an uncertainty note. The model must not directly invent final calculated values.
+Start as a modular monolith with strict domain interfaces. Extract independently deployed services only where scale, security isolation or reliability justifies it.
 
-### Deterministic domain engine
+## 3. Domain boundaries and authority
 
-Owns range validation, equilibrium, price-position percentage, zone classification, stop distance, target distance and R-multiple calculations. Functions must be pure, unit-tested and reject invalid inputs.
+### Identity and tenant boundary
+Owns authentication, sessions, MFA capability, user, tenant, membership and role. All user-owned data access is tenant-scoped and server-authorized.
 
-### Decision engine
+### Subscription / entitlement
+Owns plans, subscriptions, payment state, feature entitlements, usage ledger, trials, grace periods, expiry and downgrade behavior. Enforce at backend boundaries, not just in UI.
 
-Applies explicit rules to validated observations and calculations. It returns one primary decision and machine-readable reasons. It must distinguish missing evidence from evidence against a setup.
+### Broker directory / IB
+Owns broker disclosures, supported jurisdiction and platform metadata, administrator-managed referral URLs, partnership evidence and confirmed attribution events. Referral click must not be confused with successful account opening.
 
-### Presentation layer
+### Account connection / broker adapters
+Owns connection lifecycle, permissions, account metadata and normalized capabilities. Each adapter declares supported operations. The absence of capability is an explicit result, not a simulated success.
 
-Displays source screenshots, extracted evidence, range levels, uncertainty and decision rationale. It must visually distinguish observed facts, model interpretations and user-confirmed corrections.
+### Instrument registry
+Owns broker/account-specific symbol IDs and verified symbol specifications. Never assume symbol aliases imply matching contracts.
 
-## Initial service boundaries
+### AI / observation adapter
+Extracts candidate evidence from chart artifacts. Store provenance, timeframe, source region, confidence and uncertainty. Treat model output as untrusted candidate observations.
 
-- GET /health: operational health check.
-- GET /health: implemented service health check.
-- POST /v1/calculations/dealing-range: implemented deterministic Premium / Equilibrium / Discount calculation.
-- POST /v1/calculations/risk-reward: implemented directional stop-loss / take-profit geometry validation.
-- POST /v1/analyses: create analysis session (planned).
-- POST /v1/analyses/{id}/charts: upload chart screenshots (planned).
-- POST /v1/analyses/{id}/run: execute analysis pipeline (planned).
-- GET /v1/analyses/{id}: retrieve report (planned).
+### Deterministic analysis domain
+Owns range arithmetic, equilibrium, zone, risk geometry, lot sizing inputs and validation. Use decimal-safe calculations and broker-supplied metadata. Pure functions are unit-tested.
 
-## Data design (planned)
+### Decision / strategy domain
+Applies explicit, versioned rules to validated observations and calculations. Return BUY, SELL, WAIT or NO TRADE with machine-readable rationale. Missing/conflicting evidence is not converted to a signal.
 
-Analysis: id, owner_id, instrument, status, created_at, updated_at.
-ChartArtifact: id, analysis_id, timeframe, storage_key, sha256, mime_type, width, height, uploaded_at.
-Observation: id, analysis_id, timeframe, kind, value_json, confidence, evidence_region, provenance.
-DealingRange: id, analysis_id, timeframe, high, low, equilibrium, current_price, position_percent, zone, swing_point_evidence.
-Decision: id, analysis_id, outcome, rationale, confidence_score, invalidation, created_at.
-TradePlan: id, decision_id, direction, entry_low, entry_high, stop_loss, targets_json, risk_reward_json.
+### Risk Manager — final trading control plane
+Independent of AI. Validates account profile, risk limits, broker specs, prices, exposure, margin, authorization and system health. Only APPROVED evaluations can proceed. Decision must be bound to a specific user, account, bot/version, instrument, proposal and expiry.
 
-## Security and privacy
+### Bot registry / orchestration
+Owns strategy definitions, versions, subscription entitlements, approvals, deployment, health and pause state. Bots produce proposals, not direct broker commands.
 
-- Validate image bytes, content type, dimensions and upload size.
-- Store uploaded images in private object storage; do not expose public bucket URLs.
-- Authorize every analysis and artifact lookup by owner.
-- Apply request size limits, rate limits and retention/deletion controls.
-- Keep secrets in deployment secret stores; commit only safe .env.example placeholders.
-- Avoid logging chart images, credentials, or sensitive user data.
-- Configure production CORS with explicit trusted origins.
+### Order execution gateway
+The only component allowed to submit broker orders. It validates authorization and fresh Risk Manager approval, performs idempotent submission, records broker response and reconciles uncertain outcomes. No client or model receives unrestricted broker access.
 
-## Deployment shape
+### Monitoring / audit
+Tracks account, bot, broker, order, risk, subscription and system state with correlation IDs and append-oriented audit records. Avoid logging passwords, tokens, raw sensitive images or other secrets.
 
-Deploy Next.js and FastAPI independently. Use managed PostgreSQL and private object storage. Add background jobs only when analysis latency and throughput require them. Pin dependencies through lockfiles and run CI checks before merge.
+## 4. Execution invariants
+
+1. New accounts start in ANALYSIS_ONLY mode.
+2. Live execution requires explicit user opt-in and account authorization.
+3. Every proposed order passes entitlement, broker/instrument eligibility, deterministic Risk Manager and execution authorization.
+4. AI models cannot submit orders or change risk, subscription or permission state.
+5. No unverified instrument metadata, stale quotes or disconnected broker may produce an approved new entry.
+6. Subscription expiry cannot disable necessary monitoring or authorized protective/reducing actions.
+7. An uncertain order submission is reconciled before retry; never blindly retry.
+8. Duplicate orders are prevented with idempotency keys and broker-side reconciliation.
+9. All trade state transitions are auditable.
+10. No software can promise risk-free trades or eliminate market/execution risks.
+
+## 5. Candidate persistence model
+
+User, Tenant, Membership, Role, SubscriptionPlan, Subscription, Entitlement, UsageLedger, Payment, Invoice, Broker, BrokerPartnership, IBReferral, BrokerAccount, CredentialReference, AccountSnapshot, Instrument, InstrumentSpecification, Analysis, ChartArtifact, Observation, DealingRange, Decision, TradePlan, Strategy, Bot, BotVersion, BotDeployment, RiskProfile, RiskEvaluation, TradeProposal, ExecutionAuthorization, Order, Position, TradeEvent, PerformanceSnapshot, Notification and AuditEvent.
+
+Use migrations, ownership constraints and tenant-scoped repository methods. Keep secrets in encrypted references rather than general business tables.
+
+## 6. Delivery sequence
+
+0. Capability inventory, repository assessment, CI and threat model.
+1. Identity, tenant boundaries, subscription plans, entitlements, usage and admin foundation.
+2. Billing adapters, broker directory, IB referral management.
+3. Broker adapter contract, MT4/MT5 read-only connection and instrument discovery.
+4. Risk Manager, limits, authorization, audit and kill switches.
+5. Chart ingestion and evidence-led analysis pipeline.
+6. Bot registry, tiered marketplace, approval lifecycle and demo orchestration.
+7. Demo order gateway, reconciliation and monitoring; live pilot only after separate safety, legal and operational approval.
+8. Security, load, disaster recovery, compliance and production readiness.
+
+## 7. Non-functional requirements
+
+- Strong tenant isolation.
+- Least privilege and secret rotation.
+- TLS and encryption at rest.
+- Idempotent webhook and execution processing.
+- Rate limits and abuse protection.
+- Structured logs and metrics.
+- Database backups and tested restore.
+- Retry limits, circuit breakers and degraded states.
+- Data retention and user export/deletion workflows.
+- API contract and migration compatibility.
+- Accessibility, responsive design and SEO for public pages.
+- CI evidence tied to the exact commit/release candidate.
+
+## 8. Engineering discipline
+
+For each phase, state what exists, what is planned, what changes, migrations, endpoints, test coverage, risks and acceptance criteria. Implement incrementally in reviewable PRs. Do not represent mock data, static UI, fake broker connections, untested bots or placeholder payments as production functionality. Never enable real-money execution by default.
