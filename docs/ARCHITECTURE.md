@@ -27,14 +27,14 @@ Start as a modular monolith with strict domain interfaces. Extract independently
 
 ## 3. Domain boundaries and authority
 
-### Identity and tenant boundary
-Owns authentication, sessions, MFA capability, user, tenant, membership and role. All user-owned data access is tenant-scoped and server-authorized.
+### Identity, tenant and platform privilege boundary
+Owns authentication, sessions, MFA capability, user, tenant, membership, tenant roles and separate platform roles. Tenant roles never imply platform Super Admin. The `isSuperAdmin` capability is resolved and enforced server-side from protected authorization records; never trust client state, editable profile fields or unsigned claims. Super Admin sessions require MFA, short privileged session duration and re-authentication for sensitive changes. All user-owned data access is tenant-scoped and server-authorized.
 
 ### Subscription / entitlement
 Owns plans, subscriptions, payment state, feature entitlements, usage ledger, trials, grace periods, expiry and downgrade behavior. Enforce at backend boundaries, not just in UI.
 
-### Broker directory / IB
-Owns broker disclosures, supported jurisdiction and platform metadata, administrator-managed referral URLs, partnership evidence and confirmed attribution events. Referral click must not be confused with successful account opening.
+### Broker directory / IB — platform Super Admin control plane
+Owns broker disclosures, supported jurisdiction/platform metadata, administrator-managed referral URLs, partnership evidence and confirmed attribution events. Broker and IB configuration is platform-scoped and mutated only through the protected Super Admin Dashboard by a server-verified `isSuperAdmin` principal. Tenant administrators and clients have no write access. Public broker discovery is a separate read-only, allowlisted projection containing only approved, active, jurisdiction-eligible records. Keep partner secrets outside ordinary tables, use encrypted secret references, verify partner webhooks and audit every privileged change. Referral click must not be confused with successful account opening. See [Broker and IB Super Admin Control Plane](BROKER_IB_SUPERADMIN.md).
 
 ### Account connection / broker adapters
 Owns connection lifecycle, permissions, account metadata and normalized capabilities. Each adapter declares supported operations. The absence of capability is an explicit result, not a simulated success.
@@ -63,7 +63,17 @@ The only component allowed to submit broker orders. It validates authorization a
 ### Monitoring / audit
 Tracks account, bot, broker, order, risk, subscription and system state with correlation IDs and append-oriented audit records. Avoid logging passwords, tokens, raw sensitive images or other secrets.
 
-## 4. Execution invariants
+## 4. Super Admin governance invariants
+
+1. Broker/IB partnership configuration is platform-scoped and available primarily through a dedicated protected Super Admin Dashboard.
+2. Only a server-verified `isSuperAdmin` principal may create, edit, approve, activate, suspend or archive platform broker/IB records and canonical referral destinations.
+3. Tenant owners/admins, support agents and clients cannot grant themselves Super Admin or mutate platform partnerships.
+4. Public broker discovery reads only approved, active and jurisdiction-eligible allowlisted records.
+5. Partner secrets are encrypted and referenced, never returned to the browser or written to logs.
+6. High-impact changes are reasoned, audited and, where configured, require a second reviewer.
+7. Super Admin privileges do not bypass client account risk controls or authorize live trading.
+
+## 5. Execution invariants
 
 1. New accounts start in ANALYSIS_ONLY mode.
 2. Live execution requires explicit user opt-in and account authorization.
@@ -76,13 +86,13 @@ Tracks account, bot, broker, order, risk, subscription and system state with cor
 9. All trade state transitions are auditable.
 10. No software can promise risk-free trades or eliminate market/execution risks.
 
-## 5. Candidate persistence model
+## 6. Candidate persistence model
 
 User, Tenant, Membership, Role, SubscriptionPlan, Subscription, Entitlement, UsageLedger, Payment, Invoice, Broker, BrokerPartnership, IBReferral, BrokerAccount, CredentialReference, AccountSnapshot, Instrument, InstrumentSpecification, Analysis, ChartArtifact, Observation, DealingRange, Decision, TradePlan, Strategy, Bot, BotVersion, BotDeployment, RiskProfile, RiskEvaluation, TradeProposal, ExecutionAuthorization, Order, Position, TradeEvent, PerformanceSnapshot, Notification and AuditEvent.
 
 Use migrations, ownership constraints and tenant-scoped repository methods. Keep secrets in encrypted references rather than general business tables.
 
-## 6. Delivery sequence
+## 7. Delivery sequence
 
 0. Capability inventory, repository assessment, CI and threat model.
 1. Identity, tenant boundaries, subscription plans, entitlements, usage and admin foundation.
@@ -94,7 +104,7 @@ Use migrations, ownership constraints and tenant-scoped repository methods. Keep
 7. Demo order gateway, reconciliation and monitoring; live pilot only after separate safety, legal and operational approval.
 8. Security, load, disaster recovery, compliance and production readiness.
 
-## 7. Non-functional requirements
+## 8. Non-functional requirements
 
 - Strong tenant isolation.
 - Least privilege and secret rotation.
@@ -109,6 +119,6 @@ Use migrations, ownership constraints and tenant-scoped repository methods. Keep
 - Accessibility, responsive design and SEO for public pages.
 - CI evidence tied to the exact commit/release candidate.
 
-## 8. Engineering discipline
+## 9. Engineering discipline
 
 For each phase, state what exists, what is planned, what changes, migrations, endpoints, test coverage, risks and acceptance criteria. Implement incrementally in reviewable PRs. Do not represent mock data, static UI, fake broker connections, untested bots or placeholder payments as production functionality. Never enable real-money execution by default.
