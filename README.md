@@ -1,32 +1,24 @@
-# PieroloAI Analyzer
+# PieroloAI Analyzer (Android)
 
-Institutional SMC/ICT multi-timeframe Forex chart analysis platform.
+Institutional SMC/ICT four-timeframe Forex chart intelligence Android application built with Kotlin, Jetpack Compose, Material 3, and Room.
 
-## Product objective
+## Overview
 
-Analyze D1, H4 and M15 chart screenshots as one connected market context. The engine prioritizes evidence-backed market structure, liquidity, dealing ranges, Premium/Discount positioning, Lower High / Higher Low confirmation, and disciplined BUY / SELL / WAIT / NO TRADE decisions.
+PieroloAI Analyzer evaluates D1, H4, H1, and M15 chart screenshots (with optional M5 precision refinement) as one connected market context while keeping AI interpretation strictly separated from deterministic dealing-range math, Risk Manager limits, and execution governance.
 
-## Current status
+## Key Capabilities
 
-Repository foundation is being established. See docs/PRODUCT_SPEC.md, docs/ARCHITECTURE.md, and docs/ROADMAP.md for the initial product and engineering direction.
+- **Four-Timeframe Evidence Deck (`D1` / `H4` / `H1` / `M15` + optional `M5`)**: Zero-permission Android Photo Picker (`PickVisualMedia`) with untrusted image validation (MIME type, 20 MB ceiling, minimum 320×200 dimensions, and chart aspect ratio) plus per-timeframe provenance and uncertainty tracking.
+- **Deterministic Risk & Range Lab**: Real-time Fibonacci dealing range calculations (Equilibrium 50% with configurable tolerance band, 61.8% / 79% Premium OTE, 38.2% / 21% Discount OTE, position percentage), Risk-to-Reward, estimated lot sizing, and Risk Manager caps under `ANALYSIS_ONLY` operating mode.
+- **Execution Rule Audit**: Enforces 4-TF evidence completeness (H1 is mandatory), independent provenance, D1+H4 alignment, H1 transition, Premium/Discount discipline (non-signal gate), M15 confirmation, and Risk Manager policy limits before outputting `BUY`, `SELL`, `WAIT`, `NO TRADE`, or `INSUFFICIENT EVIDENCE`.
+- **AI Interpretation Abstraction (`AiRepository`)**: Routed through a single repository interface, currently backed by `SampleAiRepository` (clearly labeled sample responses) until Firebase AI Logic is enabled.
+- **Local Archive & Governance (`Room`)**: Persists completed 4-timeframe analysis audits locally on device and documents the target SaaS tiers, Broker/IB governance boundaries, and `ANALYSIS_ONLY` safety posture.
 
-## Core principles
+## Verification
 
-- No fabricated prices, structure, liquidity events, or live-market claims.
-- Deterministic calculations for dealing ranges, equilibrium, position percentages, risk, and reward.
-- AI interpretation must be separated from validated calculations and execution rules.
-- No trade is a valid and preferred outcome when evidence is insufficient.
-- Uploaded chart images are treated as untrusted input and validated before processing.
-
-## Planned stack
-
-- Web: Next.js, React, TypeScript, Tailwind CSS.
-- API / analysis services: Python, FastAPI, Pydantic.
-- Data: PostgreSQL, Prisma (web application data layer).
-- Testing: Vitest, Pytest, Playwright.
-
-Technology versions and deployment choices will be finalized in implementation pull requests.
+- `gradle :app:testDebugUnitTest` passes unit tests covering dealing range classification, equilibrium tolerance, mandatory H1 enforcement, non-signal P/D discipline, and Risk Manager policy caps.
+- `compile_applet` builds the debug APK cleanly.
 
 ## Disclaimer
 
-PieroloAI Analyzer is an analytical and educational tool, not a broker, investment adviser, or automated execution service. Outputs are uncertain interpretations of chart evidence, not guarantees of market outcomes. Users remain responsible for independent verification and trading decisions.
+PieroloAI Analyzer is an analytical and educational tool, not a broker, investment adviser, or automated execution service. Outputs are uncertain interpretations of chart evidence, not guarantees of market outcomes. Risk controls cannot eliminate slippage, gaps, or market losses. Users remain responsible for independent verification and trading decisions.

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PieroloAI</string>
+    <string name="app_tagline">Institutional SMC / ICT Four-Timeframe Intelligence</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_desk">Desk</string>
+    <string name="nav_calculator">Risk Lab</string>
+    <string name="nav_journal">Archive</string>
+    <string name="nav_brokers">Brokers</string>
+    <string name="nav_billing">Plans</string>
+    <string name="nav_methodology">Rules</string>
+    <string name="nav_superadmin">isSuperAdmin</string>
+    <string name="firebase_notice_title">Sample AI Mode Active</string>
+    <string name="firebase_notice_body">Live Gemini chart vision requires Firebase AI Logic. Screenshots are validated locally and AI structure interpretation currently returns clearly labeled sample analysis alongside deterministic dealing-range and Risk Manager math.</string>
+    <string name="disclaimer_title">Analytical &amp; Educational Disclaimer</string>
+    <string name="disclaimer_body">PieroloAI Analyzer is an analytical and educational tool, not a broker, investment adviser, or automated execution service. Outputs are uncertain interpretations of chart evidence, not guarantees of market outcomes. Risk controls cannot eliminate slippage, gaps, or market losses. Users remain responsible for independent verification and trading decisions.</string>
+    <string name="run_analysis">Run 4-Timeframe Analysis</string>
+    <string name="analyzing_charts">Validating Evidence &amp; Risk Rules…</string>
+    <string name="clear_session">Reset Desk</string>
+    <string name="pair_label">Currency Pair / Instrument</string>
+    <string name="account_balance_label">Account Equity ($ • Min $20)</string>
+    <string name="min_equity_error">Minimum Account Equity is $20.00.</string>
+    <string name="risk_percent_label">Risk Per Trade (%)</string>
+    <string name="max_daily_loss_label">Max Daily Loss (%)</string>
+    <string name="max_risk_limit_label">Max Risk / Trade (%)</string>
+    <string name="eq_tolerance_label">Equilibrium Band (±%)</string>
+    <string name="d1_high_label">Dealing Range High</string>
+    <string name="d1_low_label">Dealing Range Low</string>
+    <string name="current_price_label">Current / Entry Price</string>
+    <string name="stop_loss_label">Invalidation (SL)</string>
+    <string name="take_profit_label">Liquidity Target (TP)</string>
+    <string name="select_screenshot">Pick</string>
+    <string name="replace_screenshot">Replace</string>
+    <string name="remove_screenshot">Remove</string>
+    <string name="empty_archive_title">No Saved Analyses Yet</string>
+    <string name="empty_archive_body">Attach D1, H4, H1, and M15 chart screenshots on the Desk tab to generate an evidence-backed institutional market context audit.</string>
+</resources>

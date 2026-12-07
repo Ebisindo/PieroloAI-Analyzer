@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "SaaS subscription tier catalog (FREE, PREMIUM, GOLD) defining daily audit quota and platform entitlements.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["FREE", "PREMIUM", "GOLD"]
+        },
+        "displayName": { "type": "string" },
+        "monthlyPriceUsd": { "type": "number" },
+        "dailyAuditsLimit": { "type": "integer" },
+        "tagline": { "type": "string" },
+        "featuresCsv": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code", "displayName", "monthlyPriceUsd", "dailyAuditsLimit",
+        "tagline", "featuresCsv", "active", "updatedAt"
+      ]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Tenant-isolated Google-authenticated user profile, active SaaS plan, Super Admin status, and daily audit metering.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "planId": {
+          "type": "string",
+          "enum": ["FREE", "PREMIUM", "GOLD"]
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["ACTIVE", "TRIAL", "CANCELED"]
+        },
+        "isSuperAdmin": {
+          "type": "boolean",
+          "description": "Granted automatically only to verified designated Super Admin emails"
+        },
+        "dailyAuditsLimit": { "type": "integer" },
+        "dailyAuditsUsed": { "type": "integer" },
+        "usageDateUtc": { "type": "string" },
+        "accountOperatingMode": {
+          "type": "string",
+          "enum": ["ANALYSIS_ONLY", "DEMO_AUTOMATION", "LIVE_AUTOMATION"]
+        },
+        "minEquityUsd": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "email", "displayName", "planId", "subscriptionStatus",
+        "isSuperAdmin", "dailyAuditsLimit", "dailyAuditsUsed", "usageDateUtc",
+        "accountOperatingMode", "minEquityUsd", "createdAt", "updatedAt"
+      ]
+    },
+    "SubscriptionEvent": {
+      "title": "SubscriptionEvent",
+      "description": "Append-only SaaS onboarding, Super Admin grant, payment activation, and tier-transition ledger scoped per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": {
+          "type": "string",
+          "enum": ["ONBOARDED_FREE", "SUPER_ADMIN_GOLD_GRANTED", "PLAN_CHANGED", "QUOTA_EXHAUSTED", "PAYMENT_SUBMITTED", "PAYMENT_VERIFIED"]
+        },
+        "fromPlan": {
+          "type": "string",
+          "enum": ["NONE", "FREE", "PREMIUM", "GOLD"]
+        },
+        "toPlan": {
+          "type": "string",
+          "enum": ["FREE", "PREMIUM", "GOLD"]
+        },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "fromPlan", "toPlan", "note", "createdAt"]
+    },
+    "PaymentGatewayConfig": {
+      "title": "PaymentGatewayConfig",
+      "description": "Super-Admin-managed public Stripe & Paystack checkout links and enabled payment mediums (including Crypto wallets).",
+      "type": "object",
+      "properties": {
+        "stripeEnabled": { "type": "boolean" },
+        "stripePremiumUrl": { "type": "string" },
+        "stripeGoldUrl": { "type": "string" },
+        "paystackEnabled": { "type": "boolean" },
+        "paystackPremiumUrl": { "type": "string" },
+        "paystackGoldUrl": { "type": "string" },
+        "cryptoEnabled": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "stripeEnabled", "stripePremiumUrl", "stripeGoldUrl",
+        "paystackEnabled", "paystackPremiumUrl", "paystackGoldUrl",
+        "cryptoEnabled", "updatedByUid", "updatedAt"
+      ]
+    },
+    "PaymentOrder": {
+      "title": "PaymentOrder",
+      "description": "SaaS subscription purchase record submitted via Stripe, Paystack, or Cryptocurrency remittance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "targetPlan": { "type": "string", "enum": ["PREMIUM", "GOLD"] },
+        "amountUsd": { "type": "number" },
+        "method": { "type": "string", "enum": ["STRIPE", "PAYSTACK", "CRYPTO"] },
+        "cryptoAsset": { "type": "string" },
+        "cryptoNetwork": { "type": "string" },
+        "walletAddress": { "type": "string" },
+        "referenceOrTxHash": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["CHECKOUT_INITIATED", "PENDING_VERIFICATION", "VERIFIED_ACTIVE", "REJECTED"]
+        },
+        "reviewedByUid": { "type": "string" },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "userEmail", "targetPlan", "amountUsd", "method",
+        "referenceOrTxHash", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "CloudAnalysisSummary": {
+      "title": "CloudAnalysisSummary",
+      "description": "Tenant-scoped cloud audit record of a completed 4-timeframe analysis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pair": { "type": "string" },
+        "decision": {
+          "type": "string",
+          "enum": ["BUY", "SELL", "WAIT", "NO_TRADE", "INSUFFICIENT_EVIDENCE"]
+        },
+        "operatingMode": { "type": "string", "enum": ["ANALYSIS_ONLY"] },
+        "includeM5": { "type": "boolean" },
+        "executiveSummary": { "type": "string" },
+        "riskRewardRatio": { "type": "number" },
+        "accountEquityUsd": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "pair", "decision", "operatingMode", "includeM5",
+        "executiveSummary", "riskRewardRatio", "accountEquityUsd", "createdAt"
+      ]
+    },
+    "BrokerConfigDoc": {
+      "title": "BrokerConfigDoc",
+      "description": "Super-Admin-governed Broker Partner & IB referral entry published for client directory display.",
+      "type": "object",
+      "properties": {
+        "brokerName": { "type": "string" },
+        "legalEntity": { "type": "string" },
+        "officialWebsite": { "type": "string" },
+        "referralUrl": { "type": "string" },
+        "ibPartnerId": { "type": "string" },
+        "commissionModel": { "type": "string" },
+        "lifecycleState": {
+          "type": "string",
+          "enum": ["DRAFT", "UNDER_REVIEW", "APPROVED", "ACTIVE", "SUSPENDED", "ARCHIVED"]
+        },
+        "publishedInDirectory": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brokerName", "legalEntity", "officialWebsite", "referralUrl",
+        "ibPartnerId", "commissionModel", "lifecycleState",
+        "publishedInDirectory", "updatedByUid", "updatedAt"
+      ]
+    },
+    "AdminMembership": {
+      "title": "AdminMembership",
+      "description": "Server-managed Super Admin allowlist document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/subscription_plans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "SaaS subscription catalog readable by signed-in users, writable only by verified Super Admins."
+    },
+    "/payment_gateway_config/{configId}": {
+      "schema": { "$ref": "#/entities/PaymentGatewayConfig" },
+      "description": "Public checkout links for Stripe and Paystack plus Crypto payment toggle configured by Super Admins."
+    },
+    "/payment_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PaymentOrder" },
+      "description": "Subscription orders submitted via Stripe, Paystack, or Crypto wallet transfers; users read/submit own orders, Super Admins verify/activate."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-isolated Google onboarding profile, active SaaS tier, Super Admin marker, and daily audit metering."
+    },
+    "/users/{userId}/subscription_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SubscriptionEvent" },
+      "description": "Append-only SaaS onboarding, payment, and tier-transition audit trail owned by userId."
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/CloudAnalysisSummary" },
+      "description": "Owner-isolated cloud audit summaries of completed 4-TF chart evaluations."
+    },
+    "/broker_configs/{brokerId}": {
+      "schema": { "$ref": "#/entities/BrokerConfigDoc" },
+      "description": "Super-Admin-managed broker IB configurations readable by authenticated users."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMembership" },
+      "description": "Trusted Super Admin registry read-only to self or admins, never writable via client SDKs."
+    }
+  }
+}

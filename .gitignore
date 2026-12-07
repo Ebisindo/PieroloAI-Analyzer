@@ -1,0 +1,10 @@
+.gradle/
+.build-outputs/
+.kotlin/
+build/
+*-debug.log
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex

@@ -1,0 +1,8 @@
+{
+  "name": "PieroloAI",
+  "description": "Institutional SMC/ICT multi-timeframe Forex chart analysis platform for D1, H4, and M15 market structure, dealing ranges, and disciplined trade decisions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
