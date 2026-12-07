@@ -122,3 +122,12 @@ Use migrations, ownership constraints and tenant-scoped repository methods. Keep
 ## 9. Engineering discipline
 
 For each phase, state what exists, what is planned, what changes, migrations, endpoints, test coverage, risks and acceptance criteria. Implement incrementally in reviewable PRs. Do not represent mock data, static UI, fake broker connections, untested bots or placeholder payments as production functionality. Never enable real-money execution by default.
+
+
+## 10. Canonical four-timeframe analysis contract
+
+The target analysis workflow uses exactly four primary timeframes: **D1, H4, H1 and M15**. H1 is a first-class timeframe, not an optional future configuration. Each timeframe owns independent source artifacts, timestamps, swing observations, dealing ranges, liquidity evidence and validation status. The coordinator must explicitly report missing, stale, unreadable, mismatched or conflicting timeframe evidence; it must not silently substitute or infer missing data. Higher-timeframe context informs lower-timeframe interpretation without forcing a trade. Conflicting or incomplete evidence prefers WAIT / NO TRADE. The detailed responsibilities, diagrams, schemas and acceptance tests are defined in [Architecture Blueprint](ARCHITECTURE_BLUEPRINT.md).
+
+## 11. Architecture mechanism directory
+
+The canonical logical module and directory ownership map, trust boundaries, data-flow diagrams, decision lifecycle and phased implementation sequence are maintained in [Architecture Blueprint](ARCHITECTURE_BLUEPRINT.md). Keep this document as the concise target architecture and avoid duplicating the full module registry here.

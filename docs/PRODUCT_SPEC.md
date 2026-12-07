@@ -24,8 +24,10 @@ No trade is risk-free. Risk limits reduce and constrain exposure but cannot elim
 
 ## 2. Primary analysis workflow
 
+The canonical four-timeframe set is **D1 / H4 / H1 / M15**. H1 is first-class and must be included in completeness, conflict and reporting logic. See [Architecture Blueprint](ARCHITECTURE_BLUEPRINT.md) for the timeframe responsibilities, data flow and acceptance tests.
+
 1. Create an analysis and identify the instrument.
-2. Upload compatible D1, H4 and M15 screenshots (H1/M5 may be added in later configurations).
+2. Upload compatible D1, H4, H1 and M15 screenshots. These are the four primary coordinated timeframes; H1 is required as a first-class timeframe in the analysis contract, not an optional later addition.
 3. Validate file signatures, MIME type, dimensions, size, timeframe labels, symbol consistency and visible price context.
 4. Extract candidate observations with image provenance, coordinates/regions where possible, confidence and uncertainty.
 5. Establish structurally meaningful dealing ranges independently for each timeframe.
@@ -38,7 +40,7 @@ No trade is risk-free. Risk limits reduce and constrain exposure but cannot elim
 ## 3. Required analytical outputs
 
 - Instrument, timeframe, visible price and source limitations.
-- Daily, H4, H1 and M15 context where data is supplied.
+- D1, H4, H1 and M15 context, each with independent evidence, provenance, timestamp and validation state.
 - Range high/low/size, equilibrium and position percentage.
 - Premium / Equilibrium / Discount classification.
 - HH, HL, LH, LL, BOS, CHoCH/MSS and displacement observations.
@@ -57,7 +59,7 @@ For a validated range with high RH and low RL, where RH > RL:
 - Position percentage = ((price - RL) / (RH - RL)) * 100.
 - Below 50% is Discount; above 50% is Premium; the midpoint is Equilibrium subject to configured tolerance.
 
-The range must be established from structurally meaningful swing points. The calculation service must not select swing points to force a preferred trade. When price is outside the range, flag it and require reassessment. D1 and H4 ranges remain independent.
+The range must be established from structurally meaningful swing points. The calculation service must not select swing points to force a preferred trade. When price is outside the range, flag it and require reassessment. D1, H4, H1 and M15 ranges remain independent; no timeframe may inherit another timeframe's swing points or range as if independently observed.
 
 ### Bearish candidate
 
@@ -86,7 +88,7 @@ Implement configurable database-backed plans. Initial plan identifiers: FREE, PR
 ### FREE
 - Account/profile and read-only dashboard.
 - Limited analysis credits.
-- Basic D1/H4/M15 analysis and range calculations.
+- Basic D1/H4/H1/M15 analysis and range calculations.
 - Limited risk/reward calculations.
 - Educational insights and basic reports.
 - Broker directory and approved IB links.
