@@ -88,7 +88,7 @@ Implement configurable database-backed plans. Initial plan identifiers: FREE, PR
 ### FREE
 - Account/profile and read-only dashboard.
 - Limited analysis credits.
-- Basic D1/H4/M15 analysis and range calculations.
+- Basic D1/H4/H1/M15 analysis and range calculations.
 - Limited risk/reward calculations.
 - Educational insights and basic reports.
 - Broker directory and approved IB links.
