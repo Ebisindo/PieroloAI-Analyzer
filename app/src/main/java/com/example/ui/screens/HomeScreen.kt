@@ -19,7 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -30,6 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,6 +43,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.AccountOperatingMode
+import com.example.domain.DayJournalSummary
+import com.example.domain.JournalScoreboardStats
+import com.example.domain.MetaTraderConnectionDoc
 import com.example.ui.DeskFormState
 import com.example.ui.SaaSProfileUiState
 import com.example.ui.components.CapabilityMicroDiagram
@@ -46,7 +55,9 @@ import com.example.ui.components.HeroSmcSchematicDiagram
 import com.example.ui.components.MtfSequenceFlowDiagram
 import com.example.ui.components.OperatingModePill
 import com.example.ui.components.PremiumDiscountModelDiagram
+import com.example.ui.components.WinLossCalendarSection
 import com.example.ui.theme.AmberGold
+import com.example.ui.theme.CrimsonBear
 import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.EmeraldBull
 import com.example.ui.theme.HairlineBorder
@@ -57,6 +68,7 @@ import com.example.ui.theme.SlateCardElevated
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import java.util.Locale
 
 enum class IntelligenceModuleTab(val label: String) {
     MARKET_BIAS("Market Bias"),
@@ -82,6 +94,9 @@ private data class CapabilitySpec(
 fun HomeScreen(
     formState: DeskFormState,
     saasProfileState: SaaSProfileUiState,
+    activeMtConnection: MetaTraderConnectionDoc? = null,
+    scoreboard: JournalScoreboardStats = JournalScoreboardStats(),
+    calendarSummaryByDate: Map<String, DayJournalSummary> = emptyMap(),
     onAnalyzeChart: () -> Unit,
     onExplorePlatform: () -> Unit,
     onOpenIntelligenceModule: (IntelligenceModuleTab) -> Unit,
@@ -89,9 +104,12 @@ fun HomeScreen(
     onOpenMethodology: () -> Unit,
     onOpenPricing: () -> Unit,
     onOpenResources: () -> Unit,
+    onOpenMetaTrader: () -> Unit = {},
+    onOpenJournalCalendar: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val readyProfile = (saasProfileState as? SaaSProfileUiState.Ready)?.profile
+    var selectedHomeDate by rememberSaveable { mutableStateOf<String?>(null) }
 
     val capabilities = listOf(
         CapabilitySpec(
@@ -161,7 +179,7 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // 1. Minimalist Hero Section + 2D Analytical Diagram
@@ -207,6 +225,19 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        // 1B. Platform Trading Terminal & Win/Loss Calendar Activity Snapshot
+        item {
+            PlatformTradingActivityCard(
+                activeMtConnection = activeMtConnection,
+                scoreboard = scoreboard,
+                calendarSummaryByDate = calendarSummaryByDate,
+                selectedDateUtc = selectedHomeDate,
+                onSelectDate = { selectedHomeDate = it },
+                onOpenMetaTrader = onOpenMetaTrader,
+                onOpenJournalCalendar = onOpenJournalCalendar
+            )
         }
 
         // 2. Visual Product Architecture Header + Responsive Grid
@@ -477,6 +508,146 @@ private fun CapabilityCard(
                 text = spec.destinationLabel,
                 style = MaterialTheme.typography.labelMedium,
                 color = spec.accent
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlatformTradingActivityCard(
+    activeMtConnection: MetaTraderConnectionDoc?,
+    scoreboard: JournalScoreboardStats,
+    calendarSummaryByDate: Map<String, DayJournalSummary>,
+    selectedDateUtc: String?,
+    onSelectDate: (String?) -> Unit,
+    onOpenMetaTrader: () -> Unit,
+    onOpenJournalCalendar: () -> Unit
+) {
+    val selectedSummary = selectedDateUtc?.let { calendarSummaryByDate[it] }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = SlateCard,
+        border = BorderStroke(1.dp, CyanAccent.copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Terminal & Win/Loss Activity",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = if (activeMtConnection != null) {
+                            "${activeMtConnection.platform} • ${activeMtConnection.brokerName} (#${activeMtConnection.accountLogin})"
+                        } else {
+                            "Choose MT5 or MT4 for client onboarding & track journal results"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (activeMtConnection != null) EmeraldBull else TextMuted
+                    )
+                }
+                OutlinedButton(
+                    onClick = onOpenMetaTrader,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_open_metatrader_btn")
+                ) {
+                    Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (activeMtConnection != null) activeMtConnection.platform else "MT4 / MT5")
+                }
+            }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HomeMetricChip(
+                    label = "Win Rate",
+                    value = "${String.format(Locale.US, "%.1f", scoreboard.winRatePercent)}%",
+                    accent = if (scoreboard.winRatePercent >= 50.0) EmeraldBull else AmberGold
+                )
+                HomeMetricChip(
+                    label = "W / L",
+                    value = "${scoreboard.wins}W - ${scoreboard.losses}L",
+                    accent = CyanAccent
+                )
+                HomeMetricChip(
+                    label = "Net P&L",
+                    value = "${if (scoreboard.netPnlUsd >= 0) "+" else ""}$${String.format(Locale.US, "%.2f", scoreboard.netPnlUsd)}",
+                    accent = if (scoreboard.netPnlUsd >= 0) EmeraldBull else CrimsonBear
+                )
+            }
+
+            WinLossCalendarSection(
+                summaryByDate = calendarSummaryByDate,
+                selectedDateUtc = selectedDateUtc,
+                onSelectDate = onSelectDate
+            )
+
+            if (selectedSummary != null) {
+                Text(
+                    text = "${selectedSummary.dateUtc}: ${selectedSummary.wins} Win(s), ${selectedSummary.losses} Loss(es), Net $${String.format(Locale.US, "%.2f", selectedSummary.netPnlUsd)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = JetBrainsMonoFamily,
+                    color = TextSecondary
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onOpenJournalCalendar,
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_open_journal_calendar_btn")
+                ) {
+                    Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Open Trade Journal")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeMetricChip(
+    label: String,
+    value: String,
+    accent: Color
+) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = SlateCardElevated,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = JetBrainsMonoFamily,
+                fontWeight = FontWeight.Bold,
+                color = accent
             )
         }
     }

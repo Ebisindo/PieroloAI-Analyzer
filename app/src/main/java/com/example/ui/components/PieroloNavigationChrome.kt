@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -92,7 +93,8 @@ enum class PieroloRoute(
     RANGE_LAB("range_lab", "Risk Lab", Icons.Filled.Calculate, Icons.Outlined.Calculate),
     METHODOLOGY("methodology", "Methodology", Icons.Filled.Gavel, Icons.Outlined.Gavel),
     PRICING("pricing", "Pricing", Icons.Filled.Payments, Icons.Outlined.Payments),
-    ARCHIVE("archive", "Archive", Icons.Filled.History, Icons.Outlined.History),
+    METATRADER("metatrader", "MetaTrader 4/5", Icons.Rounded.Terminal, Icons.Rounded.Terminal),
+    ARCHIVE("archive", "Journal & Calendar", Icons.Filled.History, Icons.Outlined.History),
     RESOURCES("resources", "Resources", Icons.Filled.Help, Icons.Outlined.HelpOutline),
     RULES("rules", "isSuperAdmin", Icons.Rounded.AdminPanelSettings, Icons.Rounded.AdminPanelSettings)
 }
@@ -220,7 +222,14 @@ fun PieroloTopHeader(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Analysis Archive") },
+                                text = { Text("MetaTrader 4/5") },
+                                onClick = {
+                                    intelligenceMenuExpanded = false
+                                    onNavigate(PieroloRoute.METATRADER)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Journal & Calendar") },
                                 onClick = {
                                     intelligenceMenuExpanded = false
                                     onNavigate(PieroloRoute.ARCHIVE)
@@ -299,8 +308,9 @@ fun PieroloDrawerContent(
             add(PieroloRoute.DESK)
             add(PieroloRoute.RANGE_LAB)
             add(PieroloRoute.METHODOLOGY)
-            add(PieroloRoute.PRICING)
+            add(PieroloRoute.METATRADER)
             add(PieroloRoute.ARCHIVE)
+            add(PieroloRoute.PRICING)
             add(PieroloRoute.RESOURCES)
             if (isSuperAdmin) {
                 add(PieroloRoute.RULES)

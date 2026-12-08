@@ -55,6 +55,7 @@ import com.example.ui.AddSpecialBrokerDraft
 import com.example.ui.BrokerEditorDraft
 import com.example.ui.BrokerGovernanceUiState
 import com.example.ui.SaaSActionFeedback
+import com.example.ui.components.BrokerLogoBadge
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CrimsonBear
 import com.example.ui.theme.CyanAccent
@@ -369,6 +370,9 @@ fun SuperAdminDashboardContent(
                         FilterChip(
                             selected = isSelected,
                             onClick = { onSelectBroker(broker.brokerId) },
+                            leadingIcon = {
+                                BrokerLogoBadge(broker = broker, size = 22.dp)
+                            },
                             label = {
                                 Text(
                                     text = "${broker.brokerName} • ${broker.lifecycleState.name}",
@@ -392,9 +396,18 @@ fun SuperAdminDashboardContent(
                             .fillMaxWidth()
                             .background(SlateCardElevated, MaterialTheme.shapes.medium)
                             .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        BrokerLogoBadge(
+                            broker = selected,
+                            size = 42.dp,
+                            onLogoClick = if (selected.referralUrl.startsWith("https://")) {
+                                { onOpenUrl(selected.referralUrl) }
+                            } else {
+                                null
+                            }
+                        )
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "${selected.brokerName} (${selected.brokerId})",

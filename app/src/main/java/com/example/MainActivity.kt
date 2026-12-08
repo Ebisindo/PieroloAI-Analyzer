@@ -65,13 +65,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.data.remote.SaaSRepository
+import com.example.data.remote.TradingEcosystemRepository
 import com.example.data.remote.authStateFlow
 import com.example.data.remote.signOutFromGoogle
+import com.example.domain.PartnerLifecycleState
 import com.example.domain.PaymentOrderDoc
 import com.example.domain.SaaSPlanCode
 import com.example.ui.AnalyzerViewModel
 import com.example.ui.SaaSProfileUiState
 import com.example.ui.SaaSViewModel
+import com.example.ui.TradingEcosystemViewModel
+import com.example.ui.components.FloatingBrokerPartnerWidget
 import com.example.ui.components.PieroloDrawerContent
 import com.example.ui.components.PieroloRoute
 import com.example.ui.components.PieroloTopHeader
@@ -83,6 +87,7 @@ import com.example.ui.screens.DeskScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.IntelligenceModuleTab
 import com.example.ui.screens.MarketIntelligenceScreen
+import com.example.ui.screens.MetaTraderConnectScreen
 import com.example.ui.screens.MethodologyScreen
 import com.example.ui.screens.PlatformOverviewScreen
 import com.example.ui.screens.PricingScreen
@@ -151,6 +156,20 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
         }
     )
 
+    val tradingEcoViewModel: TradingEcosystemViewModel = viewModel(
+        key = "eco_$currentUserId",
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                TradingEcosystemViewModel(TradingEcosystemRepository(db), currentUserId)
+            }
+        }
+    )
+
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: PieroloRoute.HOME.route
@@ -166,7 +185,33 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
     val adminPaymentQueue by saasViewModel.adminPaymentQueue.collectAsStateWithLifecycle()
     val subscriptionEvents by saasViewModel.subscriptionEvents.collectAsStateWithLifecycle()
 
+    val cloudBrokers by tradingEcoViewModel.cloudBrokers.collectAsStateWithLifecycle()
+    val mtConnections by tradingEcoViewModel.mtConnections.collectAsStateWithLifecycle()
+    val activeMtConnection by tradingEcoViewModel.activeMtConnection.collectAsStateWithLifecycle()
+    val journalEntries by tradingEcoViewModel.journalEntries.collectAsStateWithLifecycle()
+    val scoreboard by tradingEcoViewModel.scoreboard.collectAsStateWithLifecycle()
+    val calendarSummaryByDate by tradingEcoViewModel.calendarSummaryByDate.collectAsStateWithLifecycle()
+    val ecoFeedback by tradingEcoViewModel.feedback.collectAsStateWithLifecycle()
+
+    val mergedBrokers = remember(brokerState.brokers, cloudBrokers) {
+        tradingEcoViewModel.mergeCatalogBrokers(brokerState.brokers, cloudBrokers)
+    }
+    val directoryBrokers = remember(mergedBrokers) {
+        mergedBrokers.filter {
+            it.isPublishedInDirectory &&
+                it.lifecycleState != PartnerLifecycleState.SUSPENDED &&
+                it.lifecycleState != PartnerLifecycleState.ARCHIVED
+        }
+    }
+    val configuredAdBrokers = remember(mergedBrokers) {
+        tradingEcoViewModel.filterConfiguredAdvertisingBrokers(mergedBrokers)
+    }
+    val metaTraderBrokers = remember(mergedBrokers) {
+        tradingEcoViewModel.filterMetaTraderOnboardingBrokers(mergedBrokers)
+    }
+
     var selectedIntelligenceTab by rememberSaveable { mutableStateOf(IntelligenceModuleTab.MARKET_BIAS) }
+    var preselectedMtBrokerId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSaaSSheet by rememberSaveable { mutableStateOf(false) }
     var sheetCheckoutPlanCode by rememberSaveable { mutableStateOf<String?>(null) }
     var sheetResumeOrder by remember { mutableStateOf<PaymentOrderDoc?>(null) }
@@ -219,8 +264,8 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
         listOf(
             PieroloRoute.HOME,
             PieroloRoute.DESK,
-            PieroloRoute.MARKET_ANALYSIS,
-            PieroloRoute.RANGE_LAB,
+            PieroloRoute.METATRADER,
+            PieroloRoute.ARCHIVE,
             PieroloRoute.PRICING
         )
     }
@@ -231,8 +276,9 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
             add(PieroloRoute.DESK)
             add(PieroloRoute.MARKET_ANALYSIS)
             add(PieroloRoute.RANGE_LAB)
-            add(PieroloRoute.PRICING)
+            add(PieroloRoute.METATRADER)
             add(PieroloRoute.ARCHIVE)
+            add(PieroloRoute.PRICING)
             if (isSuperAdmin) {
                 add(PieroloRoute.RULES)
             }
@@ -296,6 +342,8 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
                                 val shortLabel = when (dest) {
                                     PieroloRoute.DESK -> "Analyzer"
                                     PieroloRoute.MARKET_ANALYSIS -> "Intel"
+                                    PieroloRoute.METATRADER -> "MT4/5"
+                                    PieroloRoute.ARCHIVE -> "Journal"
                                     else -> dest.title
                                 }
                                 NavigationBarItem(
@@ -381,22 +429,32 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
                                 HomeScreen(
                                     formState = formState,
                                     saasProfileState = saasProfileState,
+                                    activeMtConnection = activeMtConnection,
+                                    scoreboard = scoreboard,
+                                    calendarSummaryByDate = calendarSummaryByDate,
                                     onAnalyzeChart = { navigateTo(PieroloRoute.DESK) },
                                     onExplorePlatform = { navigateTo(PieroloRoute.PLATFORM) },
                                     onOpenIntelligenceModule = openIntelligenceModule,
                                     onOpenRiskManagement = { navigateTo(PieroloRoute.RANGE_LAB) },
                                     onOpenMethodology = { navigateTo(PieroloRoute.METHODOLOGY) },
                                     onOpenPricing = { navigateTo(PieroloRoute.PRICING) },
-                                    onOpenResources = { navigateTo(PieroloRoute.RESOURCES) }
+                                    onOpenResources = { navigateTo(PieroloRoute.RESOURCES) },
+                                    onOpenMetaTrader = { navigateTo(PieroloRoute.METATRADER) },
+                                    onOpenJournalCalendar = { navigateTo(PieroloRoute.ARCHIVE) }
                                 )
                             }
 
                             composable(PieroloRoute.PLATFORM.route) {
                                 PlatformOverviewScreen(
                                     brokerState = brokerState,
+                                    directoryBrokers = directoryBrokers,
                                     isSuperAdmin = isSuperAdmin,
                                     onOpenAnalyzer = { navigateTo(PieroloRoute.DESK) },
                                     onOpenMethodology = { navigateTo(PieroloRoute.METHODOLOGY) },
+                                    onOpenMetaTrader = { brokerId ->
+                                        preselectedMtBrokerId = brokerId
+                                        navigateTo(PieroloRoute.METATRADER)
+                                    },
                                     onOpenSuperAdminConsole = { navigateTo(PieroloRoute.RULES) }
                                 )
                             }
@@ -491,9 +549,67 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
                                 )
                             }
 
+                            composable(PieroloRoute.METATRADER.route) {
+                                MetaTraderConnectScreen(
+                                    brokers = metaTraderBrokers,
+                                    mtConnections = mtConnections,
+                                    formState = formState,
+                                    feedback = ecoFeedback,
+                                    preselectedBrokerId = preselectedMtBrokerId,
+                                    onSaveConnection = { platform, brokerId, brokerName, serverName, accountLogin, accountMode, equityUsd ->
+                                        tradingEcoViewModel.saveMtConnection(
+                                            platform = platform,
+                                            brokerId = brokerId,
+                                            brokerName = brokerName,
+                                            serverName = serverName,
+                                            accountLogin = accountLogin,
+                                            accountMode = accountMode,
+                                            equityUsd = equityUsd
+                                        )
+                                    },
+                                    onSetActiveConnection = tradingEcoViewModel::setActiveMtConnection,
+                                    onDeleteConnection = tradingEcoViewModel::deleteMtConnection,
+                                    onOpenBrokerReferral = { broker ->
+                                        if (broker.referralUrl.startsWith("https://")) {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(broker.referralUrl)))
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+
                             composable(PieroloRoute.ARCHIVE.route) {
                                 ArchiveScreen(
                                     history = history,
+                                    journalEntries = journalEntries,
+                                    scoreboard = scoreboard,
+                                    calendarSummaryByDate = calendarSummaryByDate,
+                                    activeMtConnection = activeMtConnection,
+                                    formState = formState,
+                                    defaultUtcDate = tradingEcoViewModel.currentUtcDate(),
+                                    ecosystemFeedback = ecoFeedback,
+                                    onLogTradeEntry = { pair, dir, plat, bId, out, entry, sl, tp, lot, pnl, r, dateUtc, notes ->
+                                        tradingEcoViewModel.logTradeJournalEntry(
+                                            pair = pair,
+                                            direction = dir,
+                                            platformType = plat,
+                                            brokerId = bId,
+                                            outcome = out,
+                                            entryPrice = entry,
+                                            stopLoss = sl,
+                                            takeProfit = tp,
+                                            lotSize = lot,
+                                            pnlUsd = pnl,
+                                            realizedR = r,
+                                            tradeDateUtc = dateUtc,
+                                            notes = notes
+                                        )
+                                    },
+                                    onUpdateTradeOutcome = { id, out, pnl, r ->
+                                        tradingEcoViewModel.updateTradeOutcome(id, out, pnl, r)
+                                    },
+                                    onDeleteTradeEntry = tradingEcoViewModel::deleteTradeJournalEntry,
                                     onDeleteItem = analyzerViewModel::deleteHistoryItem,
                                     onClearAll = analyzerViewModel::clearHistory
                                 )
@@ -511,6 +627,7 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
                                 RulesScreen(
                                     isSampleAiMode = analyzerViewModel.isSampleAiMode,
                                     brokerState = brokerState,
+                                    directoryBrokers = directoryBrokers,
                                     saasProfileState = saasProfileState,
                                     saasFeedback = saasFeedback,
                                     gatewayConfig = gatewayConfig,
@@ -533,15 +650,55 @@ fun PieroloAuthenticatedApp(currentUserId: String) {
                                     onAttemptSelfPromotion = analyzerViewModel::attemptTenantSelfPromotion,
                                     onSelectBroker = analyzerViewModel::selectBroker,
                                     onUpdateEditor = analyzerViewModel::updateBrokerEditor,
-                                    onSaveBrokerConfig = analyzerViewModel::saveSelectedBrokerIbConfig,
-                                    onTransitionLifecycle = analyzerViewModel::transitionSelectedBrokerLifecycle,
+                                    onSaveBrokerConfig = {
+                                        analyzerViewModel.saveSelectedBrokerIbConfig { updated ->
+                                            if (isSuperAdmin) {
+                                                tradingEcoViewModel.publishBrokerConfigAsAdmin(updated)
+                                            }
+                                        }
+                                    },
+                                    onTransitionLifecycle = { targetState ->
+                                        analyzerViewModel.transitionSelectedBrokerLifecycle(targetState) { updated ->
+                                            if (isSuperAdmin) {
+                                                tradingEcoViewModel.publishBrokerConfigAsAdmin(updated)
+                                            }
+                                        }
+                                    },
                                     onToggleAddBrokerForm = analyzerViewModel::toggleAddBrokerForm,
                                     onUpdateAddBrokerDraft = analyzerViewModel::updateAddBrokerDraft,
-                                    onRegisterSpecialBroker = analyzerViewModel::registerNewSpecialBroker,
+                                    onRegisterSpecialBroker = {
+                                        analyzerViewModel.registerNewSpecialBroker { created ->
+                                            if (isSuperAdmin) {
+                                                tradingEcoViewModel.publishBrokerConfigAsAdmin(created)
+                                            }
+                                        }
+                                    },
                                     onRemoveCustomBroker = analyzerViewModel::removeSelectedCustomBroker
                                 )
                             }
                         }
+
+                        FloatingBrokerPartnerWidget(
+                            configuredBrokers = configuredAdBrokers,
+                            isSuperAdmin = isSuperAdmin,
+                            onOpenBrokerReferral = { broker ->
+                                if (broker.referralUrl.startsWith("https://")) {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(broker.referralUrl)))
+                                    }
+                                }
+                            },
+                            onConnectMetaTrader = { broker ->
+                                preselectedMtBrokerId = broker.brokerId
+                                navigateTo(PieroloRoute.METATRADER)
+                            },
+                            onOpenAdminBrokerConfig = {
+                                if (isSuperAdmin) navigateTo(PieroloRoute.RULES)
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 12.dp, bottom = 12.dp)
+                        )
                     }
                 }
             }

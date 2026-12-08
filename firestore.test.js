@@ -338,3 +338,169 @@ test("Stripe, Paystack, and Crypto payment_orders workflow & Super Admin settlem
     })
   );
 });
+
+test("MetaTrader 4/5 connections enforce $20 min equity, owner isolation, and valid MT4/MT5 platforms", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  const created = pastDate(2000);
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("mt_connections").doc("mt5_deriv_1").set({
+      userId: ALICE_UID,
+      platform: "MT5",
+      brokerId: "deriv",
+      brokerName: "Deriv",
+      serverName: "Deriv-Demo",
+      accountLogin: "40981234",
+      accountMode: "DEMO",
+      equityUsd: 50.0,
+      activeConnection: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject equity below $20.00 minimum
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("mt_connections").doc("mt4_low").set({
+      userId: ALICE_UID,
+      platform: "MT4",
+      brokerId: "exness",
+      brokerName: "Exness",
+      serverName: "Exness-Real2",
+      accountLogin: "1002345",
+      accountMode: "LIVE",
+      equityUsd: 15.0,
+      activeConnection: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject cross-user read or write
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("mt_connections").doc("mt5_deriv_1").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("mt_connections").get()
+  );
+});
+
+test("Trade Journal records enforce WIN/LOSS/BREAKEVEN/OPEN validation, date format, and owner isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  const created = pastDate(3000);
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("trade_journal").doc("tj_1").set({
+      userId: ALICE_UID,
+      pair: "V75",
+      direction: "BUY",
+      platformType: "MT5",
+      brokerId: "deriv",
+      outcome: "WIN",
+      entryPrice: 120500.5,
+      stopLoss: 119800.0,
+      takeProfit: 122600.0,
+      lotSize: 0.01,
+      pnlUsd: 21.0,
+      realizedR: 3.0,
+      tradeDateUtc: "2026-12-07",
+      notes: "M15 MSS + Discount OB reaction.",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Update outcome from OPEN -> LOSS preserving createdAt succeeds
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("trade_journal").doc("tj_1").update({
+      outcome: "LOSS",
+      pnlUsd: -7.0,
+      realizedR: -1.0,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  // Reject invalid tradeDateUtc format
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("trade_journal").doc("tj_bad_date").set({
+      userId: ALICE_UID,
+      pair: "EURUSD",
+      direction: "SELL",
+      platformType: "MT4",
+      brokerId: "exness",
+      outcome: "WIN",
+      entryPrice: 1.085,
+      stopLoss: 1.09,
+      takeProfit: 1.07,
+      lotSize: 0.1,
+      pnlUsd: 150.0,
+      realizedR: 3.0,
+      tradeDateUtc: "12/07/2026",
+      notes: "",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject cross-user journal access
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("trade_journal").doc("tj_1").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("trade_journal").get()
+  );
+});
+
+test("Super Admins can publish broker_configs with IB referral links readable by signed-in users", async () => {
+  const admin1Db = testEnv.authenticatedContext(ADMIN1_UID, {
+    email: ADMIN1_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  await assertSucceeds(
+    admin1Db.collection("broker_configs").doc("deriv").set({
+      brokerName: "Deriv",
+      legalEntity: "Deriv Group (Deriv (FX) Ltd)",
+      officialWebsite: "https://deriv.com",
+      referralUrl: "https://track.deriv.com/_pierolo_ib_123/",
+      ibPartnerId: "pierolo_ib_123",
+      commissionModel: "REVENUE_SHARE",
+      lifecycleState: "ACTIVE",
+      publishedInDirectory: true,
+      legalDisclosure: "24/7 Synthetics & MT5.",
+      platformsCsv: "Deriv MT5 (DMT5), Deriv X",
+      marketsCsv: "Volatility Indices, Forex",
+      allowedHostsCsv: "deriv.com, track.deriv.com",
+      extractedIbCode: "_pierolo_ib_123",
+      customBroker: false,
+      updatedByUid: ADMIN1_UID,
+      updatedAt: pastDate(500),
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("broker_configs").get());
+  await assertFails(
+    aliceDb.collection("broker_configs").doc("deriv").update({
+      referralUrl: "https://evil.example.com",
+      updatedAt: pastDate(200),
+    })
+  );
+});

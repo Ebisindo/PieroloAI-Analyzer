@@ -506,7 +506,7 @@ class AnalyzerViewModel @JvmOverloads constructor(
         }
     }
 
-    fun saveSelectedBrokerIbConfig() {
+    fun saveSelectedBrokerIbConfig(onPublished: (BrokerPartnerConfig) -> Unit = {}) {
         val state = _brokerState.value
         val targetId = state.selectedBroker?.brokerId ?: return
         val editor = state.editor
@@ -536,8 +536,11 @@ class AnalyzerViewModel @JvmOverloads constructor(
                         editor = refreshed?.let { cfg -> BrokerEditorDraft.fromConfig(cfg) } ?: it.editor,
                         auditTrail = audits,
                         validationError = null,
-                        statusMessage = "${refreshed?.brokerName ?: targetId} IB configuration validated & saved (Client Preview)."
+                        statusMessage = "${refreshed?.brokerName ?: targetId} IB configuration validated & saved."
                     )
+                }
+                if (refreshed != null) {
+                    onPublished(refreshed)
                 }
             },
             onFailure = { error ->
@@ -552,7 +555,10 @@ class AnalyzerViewModel @JvmOverloads constructor(
         )
     }
 
-    fun transitionSelectedBrokerLifecycle(targetState: PartnerLifecycleState) {
+    fun transitionSelectedBrokerLifecycle(
+        targetState: PartnerLifecycleState,
+        onPublished: (BrokerPartnerConfig) -> Unit = {}
+    ) {
         val state = _brokerState.value
         val target = state.selectedBroker ?: return
         val result = brokerConfigRepository.transitionBrokerLifecycle(
@@ -571,6 +577,9 @@ class AnalyzerViewModel @JvmOverloads constructor(
                         validationError = null,
                         statusMessage = "${target.brokerName} lifecycle updated to ${targetState.label}."
                     )
+                }
+                if (refreshed != null) {
+                    onPublished(refreshed)
                 }
             },
             onFailure = { error ->
@@ -604,7 +613,7 @@ class AnalyzerViewModel @JvmOverloads constructor(
         }
     }
 
-    fun registerNewSpecialBroker() {
+    fun registerNewSpecialBroker(onPublished: (BrokerPartnerConfig) -> Unit = {}) {
         val state = _brokerState.value
         val draft = state.addBrokerDraft
         val result = brokerConfigRepository.registerSpecialBroker(
@@ -633,6 +642,7 @@ class AnalyzerViewModel @JvmOverloads constructor(
                         statusMessage = "Registered special broker '${created.brokerName}' in DRAFT state."
                     )
                 }
+                onPublished(created)
             },
             onFailure = { error ->
                 _brokerState.update {

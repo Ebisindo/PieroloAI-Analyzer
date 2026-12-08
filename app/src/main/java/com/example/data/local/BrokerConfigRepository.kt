@@ -26,7 +26,17 @@ class BrokerConfigRepository(context: Context) {
         val rawJson = prefs.getString(KEY_BROKERS_JSON, null)
         if (!rawJson.isNullOrBlank()) {
             val parsed = parseBrokersJson(rawJson)
-            if (parsed.isNotEmpty()) return parsed
+            if (parsed.isNotEmpty()) {
+                val catalogDefaults = BrokerPartnerDefaults.defaultCatalog()
+                val existingIds = parsed.map { it.brokerId }.toSet()
+                val missingDefaults = catalogDefaults.filter { it.brokerId !in existingIds }
+                if (missingDefaults.isEmpty()) {
+                    return parsed
+                }
+                val backfilled = (missingDefaults + parsed).distinctBy { it.brokerId }
+                saveBrokersJson(backfilled)
+                return backfilled
+            }
         }
 
         // Migrate legacy single-Deriv preference if it exists

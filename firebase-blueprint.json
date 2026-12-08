@@ -157,7 +157,7 @@
     },
     "BrokerConfigDoc": {
       "title": "BrokerConfigDoc",
-      "description": "Super-Admin-governed Broker Partner & IB referral entry published for client directory display.",
+      "description": "Super-Admin-governed Broker Partner & IB referral entry published for client directory display and floating partner widget.",
       "type": "object",
       "properties": {
         "brokerName": { "type": "string" },
@@ -168,9 +168,15 @@
         "commissionModel": { "type": "string" },
         "lifecycleState": {
           "type": "string",
-          "enum": ["DRAFT", "UNDER_REVIEW", "APPROVED", "ACTIVE", "SUSPENDED", "ARCHIVED"]
+          "enum": ["DRAFT", "UNDER_REVIEW", "APPROVED", "ACTIVE", "SUSPENDED", "EXPIRED", "ARCHIVED"]
         },
         "publishedInDirectory": { "type": "boolean" },
+        "legalDisclosure": { "type": "string" },
+        "platformsCsv": { "type": "string" },
+        "marketsCsv": { "type": "string" },
+        "allowedHostsCsv": { "type": "string" },
+        "extractedIbCode": { "type": "string" },
+        "customBroker": { "type": "boolean" },
         "updatedByUid": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -178,6 +184,57 @@
         "brokerName", "legalEntity", "officialWebsite", "referralUrl",
         "ibPartnerId", "commissionModel", "lifecycleState",
         "publishedInDirectory", "updatedByUid", "updatedAt"
+      ]
+    },
+    "MetaTraderConnection": {
+      "title": "MetaTraderConnection",
+      "description": "User-selected MetaTrader 4 (MT4) or MetaTrader 5 (MT5) onboarding terminal link without storing broker passwords.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "platform": { "type": "string", "enum": ["MT4", "MT5"] },
+        "brokerId": { "type": "string" },
+        "brokerName": { "type": "string" },
+        "serverName": { "type": "string" },
+        "accountLogin": { "type": "string" },
+        "accountMode": { "type": "string", "enum": ["DEMO", "LIVE"] },
+        "equityUsd": { "type": "number" },
+        "activeConnection": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "platform", "brokerId", "brokerName", "serverName",
+        "accountLogin", "accountMode", "equityUsd", "activeConnection",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "TradeJournalEntry": {
+      "title": "TradeJournalEntry",
+      "description": "User-authored trade execution log with WIN/LOSS/BREAKEVEN/OPEN outcomes and calendar date key.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pair": { "type": "string" },
+        "direction": { "type": "string", "enum": ["BUY", "SELL"] },
+        "platformType": { "type": "string", "enum": ["MT4", "MT5", "OTHER"] },
+        "brokerId": { "type": "string" },
+        "outcome": { "type": "string", "enum": ["WIN", "LOSS", "BREAKEVEN", "OPEN"] },
+        "entryPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "takeProfit": { "type": "number" },
+        "lotSize": { "type": "number" },
+        "pnlUsd": { "type": "number" },
+        "realizedR": { "type": "number" },
+        "tradeDateUtc": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "pair", "direction", "platformType", "brokerId",
+        "outcome", "entryPrice", "stopLoss", "takeProfit", "lotSize",
+        "pnlUsd", "realizedR", "tradeDateUtc", "notes", "createdAt", "updatedAt"
       ]
     },
     "AdminMembership": {
@@ -215,6 +272,14 @@
     "/users/{userId}/analyses/{analysisId}": {
       "schema": { "$ref": "#/entities/CloudAnalysisSummary" },
       "description": "Owner-isolated cloud audit summaries of completed 4-TF chart evaluations."
+    },
+    "/users/{userId}/mt_connections/{connectionId}": {
+      "schema": { "$ref": "#/entities/MetaTraderConnection" },
+      "description": "Owner-isolated MetaTrader 4 / MetaTrader 5 onboarding profiles."
+    },
+    "/users/{userId}/trade_journal/{entryId}": {
+      "schema": { "$ref": "#/entities/TradeJournalEntry" },
+      "description": "Owner-isolated trade execution records backing WIN/LOSS calendar & scoreboard."
     },
     "/broker_configs/{brokerId}": {
       "schema": { "$ref": "#/entities/BrokerConfigDoc" },

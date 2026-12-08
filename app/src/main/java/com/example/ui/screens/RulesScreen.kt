@@ -66,6 +66,7 @@ import com.example.ui.BrokerEditorDraft
 import com.example.ui.BrokerGovernanceUiState
 import com.example.ui.SaaSActionFeedback
 import com.example.ui.SaaSProfileUiState
+import com.example.ui.components.BrokerLogoBadge
 import com.example.ui.components.SaaSPaymentCheckoutDialog
 import com.example.ui.components.SaaSSubscriptionCard
 import com.example.ui.components.SampleAiNoticeBanner
@@ -90,6 +91,7 @@ private enum class GovernanceSubTab(val label: String) {
 fun RulesScreen(
     isSampleAiMode: Boolean,
     brokerState: BrokerGovernanceUiState,
+    directoryBrokers: List<BrokerPartnerConfig> = brokerState.directoryBrokers,
     saasProfileState: SaaSProfileUiState,
     saasFeedback: SaaSActionFeedback,
     gatewayConfig: PaymentGatewayConfigDoc,
@@ -148,7 +150,7 @@ fun RulesScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -237,7 +239,7 @@ fun RulesScreen(
         } else {
             item {
                 ClientBrokerDirectoryCard(
-                    brokers = brokerState.directoryBrokers,
+                    brokers = directoryBrokers,
                     showSuperAdminButton = isSuperAdmin,
                     onOpenAdminTab = { activeTab = GovernanceSubTab.SUPER_ADMIN_CONSOLE },
                     onOpenUrl = openUrl,
@@ -454,13 +456,23 @@ private fun ClientBrokerDirectoryCard(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        BrokerLogoBadge(
+                            broker = broker,
+                            size = 40.dp,
+                            onLogoClick = if (broker.referralUrl.startsWith("https://")) {
+                                { onOpenUrl(broker.referralUrl) }
+                            } else {
+                                null
+                            }
+                        )
                         Text(
                             text = broker.brokerName,
                             style = MaterialTheme.typography.titleSmall,
-                            color = TextPrimary
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = broker.lifecycleState.label,

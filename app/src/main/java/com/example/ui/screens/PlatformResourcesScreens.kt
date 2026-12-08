@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.domain.BrokerPartnerConfig
 import com.example.domain.CryptoWalletOption
 import com.example.domain.PartnerLifecycleState
 import com.example.domain.PaymentGatewayConfigDoc
@@ -63,6 +65,7 @@ import com.example.domain.SubscriptionEventDoc
 import com.example.ui.BrokerGovernanceUiState
 import com.example.ui.SaaSActionFeedback
 import com.example.ui.SaaSProfileUiState
+import com.example.ui.components.BrokerLogoBadge
 import com.example.ui.components.ChartPipelineDiagram
 import com.example.ui.components.HeroSmcSchematicDiagram
 import com.example.ui.components.MtfSequenceFlowDiagram
@@ -85,9 +88,11 @@ import com.example.ui.theme.TextSecondary
 @Composable
 fun PlatformOverviewScreen(
     brokerState: BrokerGovernanceUiState,
+    directoryBrokers: List<BrokerPartnerConfig> = brokerState.directoryBrokers,
     isSuperAdmin: Boolean,
     onOpenAnalyzer: () -> Unit,
     onOpenMethodology: () -> Unit,
+    onOpenMetaTrader: (String) -> Unit = {},
     onOpenSuperAdminConsole: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -99,7 +104,7 @@ fun PlatformOverviewScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -215,7 +220,7 @@ fun PlatformOverviewScreen(
                         color = TextMuted
                     )
 
-                    brokerState.directoryBrokers.forEach { broker ->
+                    directoryBrokers.forEach { broker ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -225,21 +230,32 @@ fun PlatformOverviewScreen(
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(broker.brokerName, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                                BrokerLogoBadge(
+                                    broker = broker,
+                                    size = 44.dp,
+                                    onLogoClick = if (broker.referralUrl.startsWith("https://")) {
+                                        { openUrl(broker.referralUrl) }
+                                    } else {
+                                        null
+                                    }
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(broker.brokerName, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                                    Text(
+                                        text = "Entity: ${broker.legalEntity} • ${broker.commissionModel.label}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = CyanAccent
+                                    )
+                                }
                                 Text(
                                     text = broker.lifecycleState.label,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (broker.lifecycleState == PartnerLifecycleState.ACTIVE) EmeraldBull else AmberGold
                                 )
                             }
-                            Text(
-                                text = "Entity: ${broker.legalEntity} • ${broker.commissionModel.label}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = CyanAccent
-                            )
                             Text(
                                 text = "Platforms: ${broker.platforms.joinToString(" • ")}",
                                 style = MaterialTheme.typography.bodySmall,
@@ -252,7 +268,7 @@ fun PlatformOverviewScreen(
                                 ) {
                                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = EmeraldBull, modifier = Modifier.size(14.dp))
                                     Text(
-                                        text = "Allowlisted IB Link" + (broker.extractedIbCode?.let { " • $it" } ?: ""),
+                                        text = "Tap Broker Logo or IB Link to open account" + (broker.extractedIbCode?.let { " • $it" } ?: ""),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontFamily = JetBrainsMonoFamily,
                                         color = EmeraldBull
@@ -271,7 +287,18 @@ fun PlatformOverviewScreen(
                                     ) {
                                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Open IB Link")
+                                        Text("Open IB")
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onOpenMetaTrader(broker.brokerId) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("platform_broker_mt_${broker.brokerId}")
+                                    ) {
+                                        Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("MT4/MT5")
                                     }
                                     OutlinedButton(
                                         onClick = { clipboard.setText(AnnotatedString(broker.referralUrl)) },
@@ -280,8 +307,6 @@ fun PlatformOverviewScreen(
                                             .testTag("platform_broker_copy_${broker.brokerId}")
                                     ) {
                                         Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Copy")
                                     }
                                 }
                             } else {
@@ -309,7 +334,7 @@ fun MethodologyScreen(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -438,7 +463,7 @@ fun PricingScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -522,7 +547,7 @@ fun ResourcesScreen(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {

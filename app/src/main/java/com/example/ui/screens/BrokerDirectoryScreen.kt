@@ -37,6 +37,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.example.domain.BrokerPartnerConfig
 import com.example.domain.PartnerLifecycleState
+import com.example.ui.components.BrokerLogoBadge
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.EmeraldBull
@@ -124,13 +125,23 @@ fun BrokerDirectoryScreen(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        BrokerLogoBadge(
+                            broker = broker,
+                            size = 40.dp,
+                            onLogoClick = if (broker.referralUrl.startsWith("https://")) {
+                                { openUrl(broker.referralUrl) }
+                            } else {
+                                null
+                            }
+                        )
                         Text(
                             text = broker.brokerName,
                             style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = broker.lifecycleState.label,

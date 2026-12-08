@@ -225,20 +225,83 @@ service cloud.firestore {
              data.keys().hasOnly([
                'brokerName', 'legalEntity', 'officialWebsite', 'referralUrl',
                'ibPartnerId', 'commissionModel', 'lifecycleState',
-               'publishedInDirectory', 'updatedByUid', 'updatedAt'
+               'publishedInDirectory', 'legalDisclosure', 'platformsCsv',
+               'marketsCsv', 'allowedHostsCsv', 'extractedIbCode', 'customBroker',
+               'updatedByUid', 'updatedAt'
              ]) &&
              data.brokerName is string && data.brokerName.size() >= 2 && data.brokerName.size() <= 80 &&
              data.legalEntity is string && data.legalEntity.size() >= 2 && data.legalEntity.size() <= 140 &&
              data.officialWebsite is string && data.officialWebsite.size() >= 8 && data.officialWebsite.size() <= 240 &&
              data.officialWebsite.matches('^https://.*') &&
-             data.referralUrl is string && data.referralUrl.size() <= 400 &&
+             data.referralUrl is string && data.referralUrl.size() <= 512 &&
              (data.referralUrl == '' || data.referralUrl.matches('^https://.*')) &&
              data.ibPartnerId is string && data.ibPartnerId.size() <= 80 &&
              data.commissionModel is string && data.commissionModel.size() >= 2 && data.commissionModel.size() <= 60 &&
              data.lifecycleState is string &&
-             data.lifecycleState in ['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'ARCHIVED'] &&
+             data.lifecycleState in ['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'EXPIRED', 'ARCHIVED'] &&
              data.publishedInDirectory is bool &&
+             (!('legalDisclosure' in data) || (data.legalDisclosure is string && data.legalDisclosure.size() <= 600)) &&
+             (!('platformsCsv' in data) || (data.platformsCsv is string && data.platformsCsv.size() <= 300)) &&
+             (!('marketsCsv' in data) || (data.marketsCsv is string && data.marketsCsv.size() <= 400)) &&
+             (!('allowedHostsCsv' in data) || (data.allowedHostsCsv is string && data.allowedHostsCsv.size() <= 400)) &&
+             (!('extractedIbCode' in data) || (data.extractedIbCode is string && data.extractedIbCode.size() <= 80)) &&
+             (!('customBroker' in data) || data.customBroker is bool) &&
              data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMtConnection(data, expectedUid) {
+      return data.keys().hasAll([
+               'userId', 'platform', 'brokerId', 'brokerName', 'serverName',
+               'accountLogin', 'accountMode', 'equityUsd', 'activeConnection',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'platform', 'brokerId', 'brokerName', 'serverName',
+               'accountLogin', 'accountMode', 'equityUsd', 'activeConnection',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.platform is string && data.platform in ['MT4', 'MT5'] &&
+             data.brokerId is string && data.brokerId.size() >= 1 && data.brokerId.size() <= 64 &&
+             data.brokerName is string && data.brokerName.size() >= 2 && data.brokerName.size() <= 80 &&
+             data.serverName is string && data.serverName.size() >= 2 && data.serverName.size() <= 100 &&
+             data.accountLogin is string && data.accountLogin.size() >= 3 && data.accountLogin.size() <= 32 &&
+             data.accountLogin.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.accountMode is string && data.accountMode in ['DEMO', 'LIVE'] &&
+             data.equityUsd is number && data.equityUsd >= 20.0 && data.equityUsd <= 100000000.0 &&
+             data.activeConnection is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTradeJournalEntry(data, expectedUid) {
+      return data.keys().hasAll([
+               'userId', 'pair', 'direction', 'platformType', 'brokerId',
+               'outcome', 'entryPrice', 'stopLoss', 'takeProfit', 'lotSize',
+               'pnlUsd', 'realizedR', 'tradeDateUtc', 'notes', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'pair', 'direction', 'platformType', 'brokerId',
+               'outcome', 'entryPrice', 'stopLoss', 'takeProfit', 'lotSize',
+               'pnlUsd', 'realizedR', 'tradeDateUtc', 'notes', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.pair is string && data.pair.size() >= 2 && data.pair.size() <= 24 &&
+             data.direction is string && data.direction in ['BUY', 'SELL'] &&
+             data.platformType is string && data.platformType in ['MT4', 'MT5', 'OTHER'] &&
+             data.brokerId is string && data.brokerId.size() >= 1 && data.brokerId.size() <= 64 &&
+             data.outcome is string && data.outcome in ['WIN', 'LOSS', 'BREAKEVEN', 'OPEN'] &&
+             data.entryPrice is number && data.entryPrice > 0.0 && data.entryPrice <= 100000000.0 &&
+             data.stopLoss is number && data.stopLoss >= 0.0 && data.stopLoss <= 100000000.0 &&
+             data.takeProfit is number && data.takeProfit >= 0.0 && data.takeProfit <= 100000000.0 &&
+             data.lotSize is number && data.lotSize >= 0.0 && data.lotSize <= 10000.0 &&
+             data.pnlUsd is number && data.pnlUsd >= -10000000.0 && data.pnlUsd <= 10000000.0 &&
+             data.realizedR is number && data.realizedR >= -100.0 && data.realizedR <= 1000.0 &&
+             data.tradeDateUtc is string && data.tradeDateUtc.size() == 10 &&
+             data.tradeDateUtc.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
 
@@ -381,7 +444,7 @@ service cloud.firestore {
       }
 
       match /analyses/{analysisId} {
-        allow get: if isValidId(userId) && isValidId(analysisId) && (isOwner(userId) || isAdmin());
+        allow get: if isValidId(analysisId) && isValidId(userId) && (isOwner(userId) || isAdmin());
         allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
         allow create: if isValidId(userId) &&
                          isValidId(analysisId) &&
@@ -389,6 +452,38 @@ service cloud.firestore {
                          isValidCloudAnalysis(incoming(), userId);
         allow update: if false;
         allow delete: if isValidId(userId) && isValidId(analysisId) && isOwner(userId);
+      }
+
+      match /mt_connections/{connectionId} {
+        allow get: if isValidId(userId) && isValidId(connectionId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) &&
+                         isValidId(connectionId) &&
+                         isOwner(userId) &&
+                         isValidMtConnection(incoming(), userId);
+        allow update: if isValidId(userId) &&
+                         isValidId(connectionId) &&
+                         isOwner(userId) &&
+                         isValidMtConnection(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt;
+        allow delete: if isValidId(userId) && isValidId(connectionId) && isOwner(userId);
+      }
+
+      match /trade_journal/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) &&
+                         isValidId(entryId) &&
+                         isOwner(userId) &&
+                         isValidTradeJournalEntry(incoming(), userId);
+        allow update: if isValidId(userId) &&
+                         isValidId(entryId) &&
+                         isOwner(userId) &&
+                         isValidTradeJournalEntry(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt;
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
       }
     }
 
